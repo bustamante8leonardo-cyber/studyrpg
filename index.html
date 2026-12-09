@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <title>StudyRPG v1</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+      user-select: none;
+    }
+    header {
+      padding: 14px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--surface-2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .badge {
+      background: var(--surface-2);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    main { padding: 16px; max-width: 600px; margin: 0 auto; }
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    h2, h3 { margin: 0 0 10px 0; }
+    p { margin: 0 0 10px 0; color: var(--muted); line-height: 1.4; }
+    .xp-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .xp-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary-dark), var(--primary));
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+    button {
+      min-height: 48px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 10px 16px;
+      color: var(--text);
+      background: var(--surface-2);
+      transition: transform 0.1s;
+    }
+    button:active { transform: scale(0.98); }
+    button.primary { background: var(--primary-dark); color: #fff; width: 100%; }
+    button.success { background: #15803d; color: #fff; }
+    button.warning { background: #b45309; color: #fff; }
+    button.danger { background: #b91c1c; color: #fff; }
+    button.chip { min-height: 40px; padding: 6px 12px; font-size: 0.9rem; }
+    button.chip.selected { background: var(--primary-dark); outline: 2px solid var(--primary); }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .row > * { flex: 1; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--surface-2);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 1rem;
+      margin-bottom: 10px;
+      font-family: inherit;
+    }
+    textarea { min-height: 140px; user-select: text; }
+    .timer-big {
+      font-size: 4rem;
+      font-weight: 800;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      margin: 16px 0;
+      letter-spacing: 2px;
+    }
+    .timer-compact {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      padding: 10px 14px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      font-weight: 700;
+    }
+    .flashcard-box {
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+      font-size: 1.15rem;
+      padding: 20px;
+      background: var(--bg);
+      border-radius: 12px;
+      margin-bottom: 12px;
+      user-select: text;
+    }
+    .mc-option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      margin-bottom: 8px;
+      background: var(--surface-2);
+    }
+    .mc-option.correct { background: #15803d !important; }
+    .mc-option.wrong { background: #b91c1c !important; }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .stat-box {
+      background: var(--bg);
+      padding: 12px;
+      border-radius: 12px;
+    }
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 70px;
+      background: var(--surface);
+      border-top: 1px solid var(--surface-2);
+      display: flex;
+      z-index: 20;
+    }
+    nav button {
+      flex: 1;
+      border-radius: 0;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      gap: 4px;
+      color: var(--muted);
+      padding: 4px;
+    }
+    nav button.active { color: var(--primary); font-weight: 700; }
+    nav button span.icon { font-size: 1.3rem; }
+    .toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--primary-dark);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 600;
+      z-index: 50;
+      display: none;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <strong id="hdr-title">Aprendiz Enfocado</strong>
+    <div style="font-size:0.8rem; color:var(--muted)" id="hdr-sub">Nivel 1</div>
+  </div>
+  <div class="badge" id="hdr-xp">0 / 400 XP</div>
+</header>
+
+<div id="toast" class="toast"></div>
+
+<main>
+  <!-- TAB 1: HOY -->
+  <section id="tab-hoy" class="tab-view active">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between;">
+        <span>Progreso de Nivel</span>
+        <strong id="hoy-lvl-label">Nivel 1</strong>
+      </div>
+      <div class="xp-bar-bg"><div id="hoy-xp-bar" class="xp-bar-fill"></div></div>
+      <div style="display:flex; justify-content:space-between; font-size:0.85rem; color:var(--muted);">
+        <span id="hoy-xp-text">0 / 400 XP</span>
+        <span id="hoy-card-cap">XP Tarjetas hoy: 0 / 150</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Resumen de Hoy</h3>
+      <div class="stat-grid" style="margin-top:10px;">
+        <div class="stat-box">
+          <div style="font-size:0.8rem; color:var(--muted);">Minutos enfocados</div>
+          <strong style="font-size:1.4rem;" id="hoy-mins">0 min</strong>
+        </div>
+        <div class="stat-box">
+          <div style="font-size:0.8rem; color:var(--muted);">Tarjetas repasadas</div>
+          <strong style="font-size:1.4rem;" id="hoy-cards">0</strong>
+        </div>
+      </div>
+      <button class="primary" style="margin-top:14px;" onclick="switchTab('estudiar')">Empezar a estudiar</button>
+    </div>
+
+    <div class="card" id="backup-alert" style="display:none; border-color: var(--warning);">
+      <h3 style="color:var(--warning);">Respaldo recomendado</h3>
+      <p id="backup-alert-text">Pasaron varios días desde tu último backup.</p>
+      <button class="warning" style="width:100%;" onclick="exportBackup()">Guardar copia de seguridad ahora</button>
+    </div>
+  </section>
+
+  <!-- TAB 2: ESTUDIAR -->
+  <section id="tab-estudiar" class="tab-view">
+    <div id="study-setup" class="card">
+      <h3>Configurar Sesión</h3>
+      <p>Elegí un preset o ajustá los minutos manualmente:</p>
+      <div class="row" style="margin-bottom:10px;">
+        <button class="chip selected" onclick="setPreset(25,5,this)">25+5</button>
+        <button class="chip" onclick="setPreset(35,5,this)">35+5</button>
+        <button class="chip" onclick="setPreset(40,5,this)">40+5</button>
+        <button class="chip" onclick="setPreset(20,0,this)">20+0</button>
+      </div>
+      <div class="row">
+        <div>
+          <label style="font-size:0.8rem; color:var(--muted);">Enfoque (min)</label>
+          <input type="number" id="inp-focus" value="25" min="1" max="180" />
+        </div>
+        <div>
+          <label style="font-size:0.8rem; color:var(--muted);">Descanso (min)</label>
+          <input type="number" id="inp-break" value="5" min="0" max="60" />
+        </div>
+      </div>
+
+      <label style="font-size:0.8rem; color:var(--muted);">Modo de estudio</label>
+      <select id="inp-mode" onchange="toggleDeckSelect()">
+        <option value="external">Enfoque Externo (libros / apuntes)</option>
+        <option value="active">Repaso Activo (tarjetas simultáneas)</option>
+      </select>
+
+      <div id="deck-select-wrap" style="display:none;">
+        <label style="font-size:0.8rem; color:var(--muted);">Mazo a repasar</label>
+        <select id="inp-deck"></select>
+      </div>
+
+      <button class="primary" onclick="startSession()">Iniciar Sesión</button>
+    </div>
+
+    <!-- SESIÓN ACTIVA -->
+    <div id="study-running" style="display:none;">
+      <!-- Vista Modo Externo -->
+      <div id="view-external" class="card">
+        <div style="text-align:center; color:var(--primary); font-weight:700;" id="ext-phase">ENFOQUE</div>
+        <div class="timer-big" id="ext-clock">25:00</div>
+        <p style="text-align:center;" id="ext-hint">Sin pausar sesiones de 20+ min ganás +20 XP de Disciplina.</p>
+        <div class="row">
+          <button id="btn-pause" onclick="togglePause()">Pausar</button>
+          <button class="danger" onclick="abortSession()">Terminar</button>
+        </div>
+      </div>
+
+      <!-- Vista Modo Repaso Activo -->
+      <div id="view-active">
+        <div class="timer-compact">
+          <span id="act-phase">REPASO ACTIVO</span>
+          <span id="act-clock" style="font-size:1.3rem; color:var(--primary);">20:00</span>
+          <button class="chip danger" style="flex:0;" onclick="abortSession()">Salir</button>
+        </div>
+
+        <div class="card" id="card-arena">
+          <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted); margin-bottom:8px;">
+            <span id="card-deck-name">Mazo</span>
+            <span id="card-queue-count">Pendientes: 0</span>
+          </div>
+
+          <div class="flashcard-box" id="card-question">Pregunta</div>
+
+          <!-- Controles Flashcard -->
+          <div id="fc-controls">
+            <button class="primary" id="btn-show-ans" onclick="revealAnswer()">Mostrar Respuesta</button>
+            <div id="fc-answer-area" style="display:none;">
+              <div class="flashcard-box" style="background:var(--surface-2); min-height:100px; margin-top:10px;" id="card-answer">Respuesta</div>
+              <div class="row">
+                <button class="danger" onclick="rateCard(1)">No la sabía</button>
+                <button class="warning" onclick="rateCard(2)">Dudé</button>
+                <button class="success" onclick="rateCard(3)">Fácil</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Controles Multiple Choice -->
+          <div id="mc-controls" style="display:none;">
+            <div id="mc-options"></div>
+            <div id="mc-explanation" style="display:none; padding:10px; background:var(--bg); border-radius:10px; margin:10px 0; font-size:0.9rem; color:var(--muted);"></div>
+            <button class="primary" id="btn-mc-next" style="display:none;" onclick="nextCard()">Siguiente</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: MAZOS -->
+  <section id="tab-mazos" class="tab-view">
+    <div class="card">
+      <h3>Importar Preguntas</h3>
+      <p>Pegá bloques separados por una línea en blanco usando <code>P:</code>, <code>R:</code> y opcionalmente <code>a) b) c) d)</code> y <code>E:</code>.</p>
+      <input type="text" id="imp-deck-name" placeholder="Nombre del mazo (ej: Fisiología Parcial 1)" />
+      <textarea id="imp-text" placeholder="# MAZO: Ejemplo&#10;&#10;P: ¿Qué es una sinapsis?&#10;R: Unión funcional entre dos neuronas.&#10;&#10;P: Neurotransmisor de la unión neuromuscular:&#10;a) Dopamina&#10;b) Acetilcolina&#10;c) GABA&#10;R: b&#10;E: Activa receptores nicotínicos."></textarea>
+      <div class="row">
+        <button onclick="previewImport()">Validar formato</button>
+        <button class="primary" id="btn-do-import" style="display:none;" onclick="commitImport()">Importar válidas</button>
+      </div>
+      <div id="imp-preview" style="margin-top:10px; font-size:0.9rem;"></div>
+    </div>
+
+    <div class="card">
+      <h3>Mis Mazos</h3>
+      <div id="decks-list"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: HÉROE -->
+  <section id="tab-heroe" class="tab-view">
+    <div class="card">
+      <h2 id="hero-rank">Aprendiz Enfocado</h2>
+      <p id="hero-total-xp">XP Total acumulada: 0 XP</p>
+      <div class="stat-grid" style="margin-top:12px;">
+        <div class="stat-box">
+          <strong style="color:#38bdf8;">Intelecto (INT)</strong>
+          <div style="font-size:1.3rem; font-weight:800;" id="stat-int">Nvl 1 (0 XP)</div>
+          <div style="font-size:0.75rem; color:var(--muted);">Pomodoros y tarjetas</div>
+        </div>
+        <div class="stat-box">
+          <strong style="color:#22c55e;">Vitalidad (VIT)</strong>
+          <div style="font-size:1.3rem; font-weight:800;" id="stat-vit">Nvl 1 (0 XP)</div>
+          <div style="font-size:0.75rem; color:var(--muted);">Sueño y entrenamiento (v2)</div>
+        </div>
+        <div class="stat-box">
+          <strong style="color:#f59e0b;">Disciplina (DIS)</strong>
+          <div style="font-size:1.3rem; font-weight:800;" id="stat-dis">Nvl 1 (0 XP)</div>
+          <div style="font-size:0.75rem; color:var(--muted);">Sesiones sin pausa y control</div>
+        </div>
+        <div class="stat-box">
+          <strong style="color:#c084fc;">Sabiduría (SAB)</strong>
+          <div style="font-size:1.3rem; font-weight:800;" id="stat-sab">Nvl 1 (0 XP)</div>
+          <div style="font-size:0.75rem; color:var(--muted);">Repasos y jefes (v3)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Historial Reciente</h3>
+      <div id="events-list" style="font-size:0.9rem; color:var(--muted);">Sin actividad registrada aún.</div>
+    </div>
+  </section>
+
+  <!-- TAB 5: MÁS -->
+  <section id="tab-mas" class="tab-view">
+    <div class="card">
+      <h3>Copia de Seguridad</h3>
+      <p id="backup-status">Último respaldo: Nunca</p>
+      <button class="primary" style="margin-bottom:10px;" onclick="exportBackup()">Exportar / Compartir Backup (.json)</button>
+      <label style="display:block; margin-top:10px; font-size:0.9rem; color:var(--muted);">Restaurar desde archivo:</label>
+      <input type="file" accept=".json" onchange="importBackup(event)" />
+    </div>
+
+    <div class="card">
+      <h3>Cargar Mazo de Prueba</h3>
+      <p>Agregá un mazo de ejemplo rápido para probar el modo Repaso Activo ahora mismo.</p>
+      <button onclick="loadSampleDeck()">Cargar mazo de ejemplo</button>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="active" data-tab="hoy" onclick="switchTab('hoy')"><span class="icon">🏠</span>Hoy</button>
+  <button data-tab="estudiar" onclick="switchTab('estudiar')"><span class="icon">⏱</span>Estudiar</button>
+  <button data-tab="mazos" onclick="switchTab('mazos')"><span class="icon">🃏</span>Mazos</button>
+  <button data-tab="heroe" onclick="switchTab('heroe')"><span class="icon">🧙</span>Héroe</button>
+  <button data-tab="mas" onclick="switchTab('mas')"><span class="icon">⚙</span>Más</button>
+</nav>
+
+<script>
+// --- 1. INDEXEDDB WRAPPER CON SNAPSHOTS ROTATIVOS ---
+const DB_NAME = 'StudyRPG_DB';
+const STORE_NAME = 'state_store';
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(STORE_NAME);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function dbGet(key) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readonly');
+    const req = tx.objectStore(STORE_NAME).get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function dbSet(key, val) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    tx.objectStore(STORE_NAME).put(val, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// --- 2. ESTADO GLOBAL ---
+const todayStr = () => new Date().toISOString().slice(0, 10);
+
+let state = {
+  xp: { total: 0, INT: 0, VIT: 0, DIS: 0, SAB: 0 },
+  decks: [], // { id, name, cards: [{ id, type, q, options, ans, exp, nextDue, interval, lapses }] }
+  events: [], // { date, text, xp, attr }
+  daily: { date: todayStr(), mins: 0, cards: 0, cardXp: 0 },
+  lastBackup: null,
+  snapIndex: 0
+};
+
+async function initApp() {
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().catch(() => {});
+  }
+  const saved = await dbGet('main_state');
+  if (saved) {
+    state = { ...state, ...saved };
+  }
+  if (state.daily.date !== todayStr()) {
+    state.daily = { date: todayStr(), mins: 0, cards: 0, cardXp: 0 };
+    await saveState();
+  }
+  renderAll();
+}
+
+async function saveState() {
+  state.snapIndex = (state.snapIndex + 1) % 3;
+  await dbSet('main_state', state);
+  await dbSet('snapshot_' + state.snapIndex, state);
+}
+
+// --- 3. CÁLCULO DE NIVELES Y XP ---
+function calcLevel(totalXp) {
+  let lvl = 1;
+  let req = 400; // 300 + 1*100
+  let rem = totalXp;
+  while (rem >= req) {
+    rem -= req;
+    lvl++;
+    req = 300 + lvl * 100;
+  }
+  return { lvl, rem, req };
+}
+
+function calcAttrLevel(attrXp) {
+  let lvl = 1;
+  let req = 250;
+  let rem = attrXp;
+  while (rem >= req) {
+    rem -= req;
+    lvl++;
+    req += 50; // Curva progresiva 250, 300, 350...
+  }
+  return lvl;
+}
+
+function getRankTitle(lvl) {
+  if (lvl < 3) return 'Aprendiz Disperso';
+  if (lvl < 6) return 'Estudiante Enfocado';
+  if (lvl < 10) return 'Erudito Constante';
+  return 'Maestro de la Disciplina';
+}
+
+function awardXP(amount, attr, reason) {
+  if (amount <= 0) return;
+  state.xp.total += amount;
+  state.xp[attr] = (state.xp[attr] || 0) + amount;
+  state.events.unshift({ date: todayStr(), text: reason, xp: amount, attr });
+  if (state.events.length > 50) state.events.pop();
+  showToast(`+${amount} XP (${attr}) - ${reason}`);
+}
+
+// --- 4. NAVEGACIÓN Y RENDER ---
+function switchTab(tabName) {
+  document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tabName).classList.add('active');
+  document.querySelector(`nav button[data-tab="${tabName}"]`).classList.add('active');
+  renderAll();
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.style.display = 'none', 2800);
+}
+
+function renderAll() {
+  const { lvl, rem, req } = calcLevel(state.xp.total);
+  const rank = getRankTitle(lvl);
+
+  document.getElementById('hdr-title').textContent = rank;
+  document.getElementById('hdr-sub').textContent = `Nivel ${lvl}`;
+  document.getElementById('hdr-xp').textContent = `${rem} / ${req} XP`;
+
+  document.getElementById('hoy-lvl-label').textContent = `Nivel ${lvl}`;
+  document.getElementById('hoy-xp-bar').style.width = `${Math.min(100, (rem / req) * 100)}%`;
+  document.getElementById('hoy-xp-text').textContent = `${rem} / ${req} XP`;
+  document.getElementById('hoy-card-cap').textContent = `XP Tarjetas hoy: ${state.daily.cardXp} / 150`;
+  document.getElementById('hoy-mins').textContent = `${state.daily.mins} min`;
+  document.getElementById('hoy-cards').textContent = state.daily.cards;
+
+  // Héroe
+  document.getElementById('hero-rank').textContent = `${rank} (Nvl ${lvl})`;
+  document.getElementById('hero-total-xp').textContent = `XP Total acumulada: ${state.xp.total} XP`;
+  ['INT', 'VIT', 'DIS', 'SAB'].forEach(a => {
+    const val = state.xp[a] || 0;
+    document.getElementById('stat-' + a.toLowerCase()).textContent = `Nvl ${calcAttrLevel(val)} (${val} XP)`;
+  });
+
+  // Historial
+  const evList = document.getElementById('events-list');
+  if (state.events.length === 0) {
+    evList.innerHTML = 'Sin actividad registrada aún.';
+  } else {
+    evList.innerHTML = state.events.slice(0, 15).map(e =>
+      `<div style="padding:6px 0; border-bottom:1px solid var(--surface-2);">
+        <strong style="color:var(--primary);">+${e.xp} ${e.attr}</strong> · ${e.text} <span style="font-size:0.75rem;">(${e.date})</span>
+      </div>`
+    ).join('');
+  }
+
+  // Mazos y selector
+  const decksList = document.getElementById('decks-list');
+  const deckSelect = document.getElementById('inp-deck');
+  if (state.decks.length === 0) {
+    decksList.innerHTML = '<p>Todavía no cargaste ningún mazo.</p>';
+    deckSelect.innerHTML = '<option value="">Sin mazos disponibles</option>';
+  } else {
+    const now = Date.now();
+    decksList.innerHTML = state.decks.map(d => {
+      const due = d.cards.filter(c => (c.nextDue || 0) <= now).length;
+      return `<div class="stat-box" style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <strong>${d.name}</strong>
+          <div style="font-size:0.8rem; color:var(--muted);">${d.cards.length} tarjetas · ${due} para repasar</div>
+        </div>
+        <button class="chip danger" style="flex:0;" onclick="deleteDeck('${d.id}')">Borrar</button>
+      </div>`;
+    }).join('');
+
+    deckSelect.innerHTML = state.decks.map(d => `<option value="${d.id}">${d.name} (${d.cards.length})</option>`).join('');
+  }
+
+  // Backup status
+  const bStatus = document.getElementById('backup-status');
+  const bAlert = document.getElementById('backup-alert');
+  if (!state.lastBackup) {
+    bStatus.textContent = 'Último respaldo: Nunca';
+    if (state.xp.total > 100) {
+      bAlert.style.display = 'block';
+      document.getElementById('backup-alert-text').textContent = 'Todavía no hiciste tu primer respaldo de seguridad.';
+    }
+  } else {
+    const days = Math.floor((Date.now() - state.lastBackup) / 86400000);
+    bStatus.textContent = `Último respaldo: hace ${days} día(s)`;
+    bAlert.style.display = days >= 7 ? 'block' : 'none';
+  }
+}
+
+// --- 5. TEMPORIZADOR POMODORO (HORA DE FIN + WAKE LOCK) ---
+let timer = {
+  running: false,
+  paused: false,
+  phase: 'focus', // 'focus' | 'break'
+  focusMins: 25,
+  breakMins: 5,
+  endTime: 0,
+  remainingMs: 0,
+  wasPaused: false,
+  mode: 'external',
+  intervalId: null,
+  wakeLock: null
+};
+
+function setPreset(f, b, btn) {
+  document.querySelectorAll('#study-setup .chip').forEach(c => c.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById('inp-focus').value = f;
+  document.getElementById('inp-break').value = b;
+}
+
+function toggleDeckSelect() {
+  const mode = document.getElementById('inp-mode').value;
+  document.getElementById('deck-select-wrap').style.display = mode === 'active' ? 'block' : 'none';
+}
+
+async function requestWakeLock() {
+  try {
+    if ('wakeLock' in navigator) {
+      timer.wakeLock = await navigator.wakeLock.request('screen');
+    }
+  } catch (e) {}
+}
+
+function releaseWakeLock() {
+  if (timer.wakeLock) {
+    timer.wakeLock.release().catch(() => {});
+    timer.wakeLock = null;
+  }
+}
+
+function startSession() {
+  const f = parseInt(document.getElementById('inp-focus').value, 10) || 25;
+  const b = parseInt(document.getElementById('inp-break').value, 10) || 0;
+  const mode = document.getElementById('inp-mode').value;
+
+  if (mode === 'active') {
+    const deckId = document.getElementById('inp-deck').value;
+    if (!deckId) {
+      alert('Primero creá o cargá un mazo en la pestaña Mazos.');
+      return;
+    }
+    setupCardQueue(deckId);
+  }
+
+  timer.focusMins = f;
+  timer.breakMins = b;
+  timer.mode = mode;
+  timer.phase = 'focus';
+  timer.wasPaused = false;
+  timer.paused = false;
+  timer.running = true;
+  timer.endTime = Date.now() + f * 60 * 1000;
+
+  document.getElementById('study-setup').style.display = 'none';
+  document.getElementById('study-running').style.display = 'block';
+  document.getElementById('view-external').style.display = mode === 'external' ? 'block' : 'none';
+  document.getElementById('view-active').style.display = mode === 'active' ? 'block' : 'none';
+  document.getElementById('ext-phase').textContent = 'ENFOQUE';
+  document.getElementById('act-phase').textContent = 'REPASO ACTIVO';
+
+  requestWakeLock();
+  clearInterval(timer.intervalId);
+  timer.intervalId = setInterval(tickTimer, 500);
+  tickTimer();
+}
+
+function tickTimer() {
+  if (!timer.running || timer.paused) return;
+  const diff = timer.endTime - Date.now();
+  if (diff <= 0) {
+    handlePhaseComplete();
+    return;
+  }
+  const totalSec = Math.ceil(diff / 1000);
+  const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+  const s = String(totalSec % 60).padStart(2, '0');
+  const formatted = `${m}:${s}`;
+  document.getElementById('ext-clock').textContent = formatted;
+  document.getElementById('act-clock').textContent = formatted;
+}
+
+function togglePause() {
+  if (!timer.running) return;
+  if (!timer.paused) {
+    timer.paused = true;
+    timer.wasPaused = true;
+    timer.remainingMs = timer.endTime - Date.now();
+    document.getElementById('btn-pause').textContent = 'Reanudar';
+  } else {
+    timer.paused = false;
+    timer.endTime = Date.now() + timer.remainingMs;
+    document.getElementById('btn-pause').textContent = 'Pausar';
+  }
+}
+
+function beepAndVibrate() {
+  if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = 660;
+    osc.connect(ctx.destination);
+    osc.start();
+    setTimeout(() => osc.stop(), 350);
+  } catch (e) {}
+}
+
+async function handlePhaseComplete() {
+  beepAndVibrate();
+  if (timer.phase === 'focus') {
+    const mins = timer.focusMins;
+    state.daily.mins += mins;
+    awardXP(mins * 2, 'INT', `Pomodoro ${mins} min`);
+
+    if (!timer.wasPaused && mins >= 20) {
+      awardXP(20, 'DIS', 'Sesión sin pausas');
+    }
+    if (state.daily.mins >= 120 && state.daily.mins - mins < 120) {
+      awardXP(60, 'INT', 'Meta diaria de +2 hs');
+    }
+    await saveState();
+    renderAll();
+
+    if (timer.breakMins > 0) {
+      timer.phase = 'break';
+      timer.endTime = Date.now() + timer.breakMins * 60 * 1000;
+      document.getElementById('ext-phase').textContent = 'DESCANSO';
+      document.getElementById('act-phase').textContent = 'DESCANSO';
+      showToast(`¡Enfoque completado! Descanso de ${timer.breakMins} min.`);
+    } else {
+      finishSession('¡Sesión completada!');
+    }
+  } else {
+    finishSession('¡Ciclo Pomodoro completo!');
+  }
+}
+
+function abortSession() {
+  if (confirm('¿Querés terminar la sesión actual?')) {
+    finishSession('Sesión finalizada');
+  }
+}
+
+function finishSession(msg) {
+  timer.running = false;
+  clearInterval(timer.intervalId);
+  releaseWakeLock();
+  document.getElementById('study-setup').style.display = 'block';
+  document.getElementById('study-running').style.display = 'none';
+  showToast(msg);
+  renderAll();
+}
+
+// --- 6. MOTOR DE TARJETAS Y SRS SIMPLE ---
+let sessionDeck = null;
+let cardQueue = [];
+let currentCard = null;
+
+function setupCardQueue(deckId) {
+  sessionDeck = state.decks.find(d => d.id === deckId);
+  const now = Date.now();
+  const due = sessionDeck.cards.filter(c => (c.nextDue || 0) <= now);
+  cardQueue = due.length > 0 ? [...due] : [...sessionDeck.cards];
+  nextCard();
+}
+
+function nextCard() {
+  document.getElementById('card-deck-name').textContent = sessionDeck.name;
+  document.getElementById('card-queue-count').textContent = `Restantes: ${cardQueue.length}`;
+
+  if (cardQueue.length === 0) {
+    document.getElementById('card-question').textContent = '¡Repasaste todo el mazo por ahora!';
+    document.getElementById('fc-controls').style.display = 'none';
+    document.getElementById('mc-controls').style.display = 'none';
+    return;
+  }
+
+  currentCard = cardQueue.shift();
+  document.getElementById('card-question').textContent = currentCard.q;
+
+  if (currentCard.type === 'mc') {
+    document.getElementById('fc-controls').style.display = 'none';
+    document.getElementById('mc-controls').style.display = 'block';
+    document.getElementById('mc-explanation').style.display = 'none';
+    document.getElementById('btn-mc-next').style.display = 'none';
+
+    const optsDiv = document.getElementById('mc-options');
+    optsDiv.innerHTML = currentCard.options.map(opt =>
+      `<button class="mc-option" data-letter="${opt.letter}" onclick="answerMC('${opt.letter}', this)">${opt.letter}) ${opt.text}</button>`
+    ).join('');
+  } else {
+    document.getElementById('mc-controls').style.display = 'none';
+    document.getElementById('fc-controls').style.display = 'block';
+    document.getElementById('btn-show-ans').style.display = 'block';
+    document.getElementById('fc-answer-area').style.display = 'none';
+    document.getElementById('card-answer').textContent = currentCard.ans;
+  }
+}
+
+function revealAnswer() {
+  document.getElementById('btn-show-ans').style.display = 'none';
+  document.getElementById('fc-answer-area').style.display = 'block';
+}
+
+async function rateCard(quality) {
+  // quality: 1 = No la sabía, 2 = Dudé, 3 = Fácil
+  const dayMs = 86400000;
+  if (quality === 1) {
+    currentCard.interval = 0;
+    currentCard.nextDue = Date.now();
+    cardQueue.push(currentCard); // Vuelve en la misma sesión
+  } else if (quality === 2) {
+    currentCard.interval = 1;
+    currentCard.nextDue = Date.now() + dayMs;
+  } else {
+    currentCard.interval = (currentCard.interval || 1) * 3;
+    currentCard.nextDue = Date.now() + currentCard.interval * dayMs;
+  }
+
+  const isSuccess = quality >= 2;
+  await registerCardXP(isSuccess);
+  nextCard();
+}
+
+async function answerMC(letter, btnEl) {
+  const buttons = document.querySelectorAll('#mc-options .mc-option');
+  buttons.forEach(b => b.disabled = true);
+
+  const isCorrect = letter.toLowerCase() === currentCard.ans.toLowerCase();
+  btnEl.classList.add(isCorrect ? 'correct' : 'wrong');
+
+  if (!isCorrect) {
+    buttons.forEach(b => {
+      if (b.dataset.letter.toLowerCase() === currentCard.ans.toLowerCase()) {
+        b.classList.add('correct');
+      }
+    });
+    cardQueue.push(currentCard);
+  }
+
+  if (currentCard.exp) {
+    const expEl = document.getElementById('mc-explanation');
+    expEl.textContent = currentCard.exp;
+    expEl.style.display = 'block';
+  }
+  document.getElementById('btn-mc-next').style.display = 'block';
+  await registerCardXP(isCorrect);
+}
+
+async function registerCardXP(isCorrect) {
+  state.daily.cards += 1;
+  const rawXp = isCorrect ? 3 : 1;
+  const allowed = Math.max(0, 150 - state.daily.cardXp);
+  const granted = Math.min(rawXp, allowed);
+
+  if (granted > 0) {
+    state.daily.cardXp += granted;
+    awardXP(granted, 'INT', isCorrect ? 'Tarjeta acertada' : 'Intento de tarjeta');
+  }
+  await saveState();
+  renderAll();
+}
+
+// --- 7. PARSER E IMPORTADOR DE BLOQUES P: / R: / E: ---
+let parsedCardsBuffer = [];
+
+function parseBlocks(raw) {
+  const lines = raw.split(/\r?\n/);
+  let deckName = '';
+  const blocks = [];
+  let current = [];
+
+  for (const line of lines) {
+    if (line.startsWith('# MAZO:')) {
+      deckName = line.replace('# MAZO:', '').trim();
+      continue;
+    }
+    if (line.startsWith('#')) continue;
+    if (line.trim() === '') {
+      if (current.length) { blocks.push(current); current = []; }
+    } else {
+      current.push(line.trim());
+    }
+  }
+  if (current.length) blocks.push(current);
+
+  const valid = [];
+  const errors = [];
+
+  blocks.forEach((blk, idx) => {
+    let q = '', ans = '', exp = '', options = [];
+    let field = '';
+
+    for (const l of blk) {
+      if (l.startsWith('P:')) { field = 'q'; q = l.slice(2).trim(); }
+      else if (l.startsWith('R:')) { field = 'ans'; ans = l.slice(2).trim(); }
+      else if (l.startsWith('E:')) { field = 'exp'; exp = l.slice(2).trim(); }
+      else if (/^[a-e]\)/i.test(l)) {
+        field = 'opt';
+        options.push({ letter: l[0].toLowerCase(), text: l.slice(2).trim() });
+      } else {
+        if (field === 'q') q += ' ' + l;
+        else if (field === 'ans') ans += ' ' + l;
+        else if (field === 'exp') exp += ' ' + l;
+      }
+    }
+
+    if (!q || !ans) {
+      errors.push(`Bloque ${idx + 1}: falta P: o R:`);
+      return;
+    }
+    const isMC = options.length >= 2;
+    if (isMC && !options.some(o => o.letter === ans.toLowerCase())) {
+      errors.push(`Bloque ${idx + 1}: R: (${ans}) no coincide con las opciones`);
+      return;
+    }
+
+    valid.push({
+      id: 'c_' + Math.random().toString(36).slice(2, 9),
+      type: isMC ? 'mc' : 'fc',
+      q,
+      options,
+      ans,
+      exp,
+      nextDue: 0,
+      interval: 0
+    });
+  });
+
+  return { deckName, valid, errors };
+}
+
+function previewImport() {
+  const raw = document.getElementById('imp-text').value;
+  const { deckName, valid, errors } = parseBlocks(raw);
+  if (deckName && !document.getElementById('imp-deck-name').value) {
+    document.getElementById('imp-deck-name').value = deckName;
+  }
+  parsedCardsBuffer = valid;
+
+  const prev = document.getElementById('imp-preview');
+  prev.innerHTML = `<strong style="color:var(--success);">${valid.length} tarjetas válidas</strong> · <strong style="color:var(--danger);">${errors.length} errores</strong>` +
+    (errors.length ? `<div style="color:var(--danger); margin-top:6px;">${errors.join('<br>')}</div>` : '');
+
+  document.getElementById('btn-do-import').style.display = valid.length > 0 ? 'block' : 'none';
+}
+
+async function commitImport() {
+  const name = document.getElementById('imp-deck-name').value.trim() || 'Mazo sin título';
+  if (parsedCardsBuffer.length === 0) return;
+
+  let existing = state.decks.find(d => d.name.toLowerCase() === name.toLowerCase());
+  if (existing) {
+    existing.cards.push(...parsedCardsBuffer);
+  } else {
+    state.decks.push({
+      id: 'd_' + Date.now(),
+      name,
+      cards: parsedCardsBuffer
+    });
+  }
+
+  document.getElementById('imp-text').value = '';
+  document.getElementById('imp-preview').innerHTML = '';
+  document.getElementById('btn-do-import').style.display = 'none';
+  parsedCardsBuffer = [];
+
+  await saveState();
+  renderAll();
+  showToast(`Mazo "${name}" guardado`);
+}
+
+async function deleteDeck(id) {
+  if (!confirm('¿Eliminar este mazo?')) return;
+  state.decks = state.decks.filter(d => d.id !== id);
+  await saveState();
+  renderAll();
+}
+
+function loadSampleDeck() {
+  document.getElementById('imp-deck-name').value = 'Neurofisiología Básica';
+  document.getElementById('imp-text').value =
+`P: ¿Qué ion desencadena la liberación de vesículas sinápticas en el terminal presináptico?
+a) Sodio (Na+)
+b) Potasio (K+)
+c) Calcio (Ca2+)
+d) Cloro (Cl-)
+R: c
+E: La despolarización abre canales de Ca2+ dependientes de voltaje, permitiendo la exocitosis.
+
+P: ¿Cuál es el potencial de membrana en reposo típico de una neurona?
+R: Aproximadamente -70 mV (negativo en el interior respecto al exterior).`;
+  switchTab('mazos');
+  previewImport();
+}
+
+// --- 8. BACKUP Y RESTAURACIÓN ---
+async function exportBackup() {
+  state.lastBackup = Date.now();
+  await saveState();
+  renderAll();
+
+  const dataStr = JSON.stringify(state, null, 2);
+  const blob = new Blob([dataStr], { type: 'application/json' });
+  const fileName = `studyrpg_backup_${todayStr()}.json`;
+  const file = new File([blob], fileName, { type: 'application/json' });
+
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'Backup StudyRPG' });
+      return;
+    } catch (e) {}
+  }
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importBackup(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!imported.xp || !Array.isArray(imported.decks)) throw new Error();
+      state = imported;
+      await saveState();
+      renderAll();
+      showToast('Progreso restaurado con éxito');
+    } catch (err) {
+      alert('El archivo de respaldo no es válido.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+// --- 9. REGISTRO SERVICE WORKER ---
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+initApp();
+</script>
+</body>
+</html>
