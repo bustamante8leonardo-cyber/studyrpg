@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
-  <title>StudyRPG v1</title>
+  <title>StudyRPG v2</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -20,6 +20,7 @@
       --success: #22c55e;
       --warning: #f59e0b;
       --danger: #ef4444;
+      --purple: #c084fc;
       --radius: 14px;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -32,7 +33,7 @@
       user-select: none;
     }
     header {
-      padding: 14px 16px;
+      padding: 12px 16px;
       background: var(--surface);
       border-bottom: 1px solid var(--surface-2);
       display: flex;
@@ -49,6 +50,26 @@
       font-size: 0.85rem;
       font-weight: 700;
       color: var(--primary);
+    }
+    .streak-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--warning);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .debuff-banner {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid var(--danger);
+      color: #fca5a5;
+      padding: 10px 14px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
     }
     main { padding: 16px; max-width: 600px; margin: 0 auto; }
     .tab-view { display: none; }
@@ -89,6 +110,7 @@
       transition: transform 0.1s;
     }
     button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
     button.primary { background: var(--primary-dark); color: #fff; width: 100%; }
     button.success { background: #15803d; color: #fff; }
     button.warning { background: #b45309; color: #fff; }
@@ -97,7 +119,7 @@
     button.chip.selected { background: var(--primary-dark); outline: 2px solid var(--primary); }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .row > * { flex: 1; }
-    input, select, textarea {
+    input[type="text"], input[type="number"], select, textarea {
       width: 100%;
       background: var(--bg);
       color: var(--text);
@@ -109,6 +131,36 @@
       font-family: inherit;
     }
     textarea { min-height: 140px; user-select: text; }
+    .check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .check-row input[type="checkbox"] {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--success);
+      margin: 0;
+    }
+    .mission-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg);
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      font-size: 0.92rem;
+    }
+    .mission-item.done {
+      border-left: 4px solid var(--success);
+      opacity: 0.85;
+    }
     .timer-big {
       font-size: 4rem;
       font-weight: 800;
@@ -198,6 +250,7 @@
       z-index: 50;
       display: none;
       box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+      white-space: nowrap;
     }
   </style>
 </head>
@@ -205,8 +258,11 @@
 
 <header>
   <div>
-    <strong id="hdr-title">Aprendiz Enfocado</strong>
-    <div style="font-size:0.8rem; color:var(--muted)" id="hdr-sub">Nivel 1</div>
+    <strong id="hdr-title">Aprendiz Disperso</strong>
+    <div style="display:flex; align-items:center; gap:8px; margin-top:2px;">
+      <span style="font-size:0.8rem; color:var(--muted)" id="hdr-sub">Nivel 1</span>
+      <span class="streak-pill" id="hdr-streak">🔥 0d (x1.0)</span>
+    </div>
   </div>
   <div class="badge" id="hdr-xp">0 / 400 XP</div>
 </header>
@@ -216,31 +272,75 @@
 <main>
   <!-- TAB 1: HOY -->
   <section id="tab-hoy" class="tab-view active">
+    <div id="debuff-box" class="debuff-banner" style="display:none;"></div>
+
     <div class="card">
-      <div style="display:flex; justify-content:space-between;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
         <span>Progreso de Nivel</span>
         <strong id="hoy-lvl-label">Nivel 1</strong>
       </div>
       <div class="xp-bar-bg"><div id="hoy-xp-bar" class="xp-bar-fill"></div></div>
       <div style="display:flex; justify-content:space-between; font-size:0.85rem; color:var(--muted);">
         <span id="hoy-xp-text">0 / 400 XP</span>
-        <span id="hoy-card-cap">XP Tarjetas hoy: 0 / 150</span>
+        <span id="hoy-shield">🛡️ Escudo: Disponible</span>
       </div>
     </div>
 
     <div class="card">
-      <h3>Resumen de Hoy</h3>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0;">Misiones del Día</h3>
+        <span style="font-size:0.8rem; color:var(--muted);" id="hoy-card-cap">Tarjetas: 0/150 XP</span>
+      </div>
+      <div id="missions-list"></div>
       <div class="stat-grid" style="margin-top:10px;">
         <div class="stat-box">
-          <div style="font-size:0.8rem; color:var(--muted);">Minutos enfocados</div>
-          <strong style="font-size:1.4rem;" id="hoy-mins">0 min</strong>
+          <div style="font-size:0.8rem; color:var(--muted);">Enfoque hoy</div>
+          <strong style="font-size:1.3rem;" id="hoy-mins">0 min</strong>
         </div>
         <div class="stat-box">
-          <div style="font-size:0.8rem; color:var(--muted);">Tarjetas repasadas</div>
-          <strong style="font-size:1.4rem;" id="hoy-cards">0</strong>
+          <div style="font-size:0.8rem; color:var(--muted);">Tarjetas hoy</div>
+          <strong style="font-size:1.3rem;" id="hoy-cards">0</strong>
         </div>
       </div>
-      <button class="primary" style="margin-top:14px;" onclick="switchTab('estudiar')">Empezar a estudiar</button>
+      <button class="primary" style="margin-top:12px;" onclick="switchTab('estudiar')">Empezar a estudiar</button>
+    </div>
+
+    <!-- CHECK-IN NOCTURNO -->
+    <div class="card" id="checkin-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3>Check-in Nocturno</h3>
+        <span id="checkin-badge" style="font-size:0.8rem; color:var(--warning);">Pendiente</span>
+      </div>
+      <p>Completá tu cierre del día para sumar VIT, DIS y asegurar tu racha.</p>
+
+      <label class="check-row">
+        <span>😴 Dormí más de 6 horas <small style="color:var(--success);">(+50 VIT)</small></span>
+        <input type="checkbox" id="chk-sleep6" onchange="toggleSleepBonus()" />
+      </label>
+
+      <label class="check-row" id="row-sleep75" style="display:none; margin-left:14px;">
+        <span>✨ Bono: Dormí +7.5 horas <small style="color:var(--success);">(+20 VIT)</small></span>
+        <input type="checkbox" id="chk-sleep75" />
+      </label>
+
+      <label class="check-row">
+        <span>🏋️ Entrenamiento realizado <small style="color:var(--success);">(+60 VIT)</small></span>
+        <input type="checkbox" id="chk-train" />
+      </label>
+
+      <label class="check-row">
+        <span>📵 Celular principal &lt; 5 hs <small style="color:var(--warning);">(+80 DIS)</small></span>
+        <input type="checkbox" id="chk-phone5" onchange="togglePhoneBonus()" />
+      </label>
+
+      <label class="check-row" id="row-phone3" style="display:none; margin-left:14px;">
+        <span>🏆 Bono: Celular principal &lt; 3 hs <small style="color:var(--warning);">(+40 DIS)</small></span>
+        <input type="checkbox" id="chk-phone3" />
+      </label>
+
+      <div id="custom-habits-checkin"></div>
+
+      <button class="success" style="width:100%; margin-top:8px;" id="btn-save-checkin" onclick="submitCheckin()">Guardar Cierre del Día</button>
     </div>
 
     <div class="card" id="backup-alert" style="display:none; border-color: var(--warning);">
@@ -288,7 +388,6 @@
 
     <!-- SESIÓN ACTIVA -->
     <div id="study-running" style="display:none;">
-      <!-- Vista Modo Externo -->
       <div id="view-external" class="card">
         <div style="text-align:center; color:var(--primary); font-weight:700;" id="ext-phase">ENFOQUE</div>
         <div class="timer-big" id="ext-clock">25:00</div>
@@ -299,7 +398,6 @@
         </div>
       </div>
 
-      <!-- Vista Modo Repaso Activo -->
       <div id="view-active">
         <div class="timer-compact">
           <span id="act-phase">REPASO ACTIVO</span>
@@ -315,7 +413,6 @@
 
           <div class="flashcard-box" id="card-question">Pregunta</div>
 
-          <!-- Controles Flashcard -->
           <div id="fc-controls">
             <button class="primary" id="btn-show-ans" onclick="revealAnswer()">Mostrar Respuesta</button>
             <div id="fc-answer-area" style="display:none;">
@@ -328,7 +425,6 @@
             </div>
           </div>
 
-          <!-- Controles Multiple Choice -->
           <div id="mc-controls" style="display:none;">
             <div id="mc-options"></div>
             <div id="mc-explanation" style="display:none; padding:10px; background:var(--bg); border-radius:10px; margin:10px 0; font-size:0.9rem; color:var(--muted);"></div>
@@ -362,7 +458,7 @@
   <!-- TAB 4: HÉROE -->
   <section id="tab-heroe" class="tab-view">
     <div class="card">
-      <h2 id="hero-rank">Aprendiz Enfocado</h2>
+      <h2 id="hero-rank">Aprendiz Disperso</h2>
       <p id="hero-total-xp">XP Total acumulada: 0 XP</p>
       <div class="stat-grid" style="margin-top:12px;">
         <div class="stat-box">
@@ -373,17 +469,17 @@
         <div class="stat-box">
           <strong style="color:#22c55e;">Vitalidad (VIT)</strong>
           <div style="font-size:1.3rem; font-weight:800;" id="stat-vit">Nvl 1 (0 XP)</div>
-          <div style="font-size:0.75rem; color:var(--muted);">Sueño y entrenamiento (v2)</div>
+          <div style="font-size:0.75rem; color:var(--muted);">Sueño y entrenamiento</div>
         </div>
         <div class="stat-box">
           <strong style="color:#f59e0b;">Disciplina (DIS)</strong>
           <div style="font-size:1.3rem; font-weight:800;" id="stat-dis">Nvl 1 (0 XP)</div>
-          <div style="font-size:0.75rem; color:var(--muted);">Sesiones sin pausa y control</div>
+          <div style="font-size:0.75rem; color:var(--muted);">Control de celular y enfoque</div>
         </div>
         <div class="stat-box">
           <strong style="color:#c084fc;">Sabiduría (SAB)</strong>
           <div style="font-size:1.3rem; font-weight:800;" id="stat-sab">Nvl 1 (0 XP)</div>
-          <div style="font-size:0.75rem; color:var(--muted);">Repasos y jefes (v3)</div>
+          <div style="font-size:0.75rem; color:var(--muted);">Misiones y reflexión</div>
         </div>
       </div>
     </div>
@@ -396,6 +492,23 @@
 
   <!-- TAB 5: MÁS -->
   <section id="tab-mas" class="tab-view">
+    <div class="card">
+      <h3>Hábitos Personalizados</h3>
+      <p>Agregá hábitos propios para marcar en tu check-in nocturno:</p>
+      <input type="text" id="hab-name" placeholder="Ej: Leer 20 páginas / Sin azúcar" />
+      <div class="row">
+        <select id="hab-attr">
+          <option value="VIT">Vitalidad (VIT)</option>
+          <option value="DIS">Disciplina (DIS)</option>
+          <option value="INT">Intelecto (INT)</option>
+          <option value="SAB">Sabiduría (SAB)</option>
+        </select>
+        <input type="number" id="hab-xp" value="30" min="5" max="150" placeholder="XP" />
+      </div>
+      <button class="primary" onclick="addCustomHabit()">Agregar Hábito</button>
+      <div id="custom-habits-list" style="margin-top:12px;"></div>
+    </div>
+
     <div class="card">
       <h3>Copia de Seguridad</h3>
       <p id="backup-status">Último respaldo: Nunca</p>
@@ -454,17 +567,57 @@ async function dbSet(key, val) {
   });
 }
 
-// --- 2. ESTADO GLOBAL ---
-const todayStr = () => new Date().toISOString().slice(0, 10);
+// --- 2. UTILIDADES DE FECHA Y ESTADO ---
+const dateKey = (offsetDays = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return d.toISOString().slice(0, 10);
+};
+
+const getWeekKey = () => {
+  const d = new Date();
+  const day = d.getDay() || 7;
+  d.setDate(d.getDate() - day + 1);
+  return d.toISOString().slice(0, 10);
+};
 
 let state = {
   xp: { total: 0, INT: 0, VIT: 0, DIS: 0, SAB: 0 },
-  decks: [], // { id, name, cards: [{ id, type, q, options, ans, exp, nextDue, interval, lapses }] }
-  events: [], // { date, text, xp, attr }
-  daily: { date: todayStr(), mins: 0, cards: 0, cardXp: 0 },
+  decks: [],
+  events: [],
+  customHabits: [], // { id, name, attr, xp }
+  streak: { count: 0, lastActiveDate: null, shieldWeek: null, shieldUsed: false },
+  debuffs: { badSleepDays: 0, badPhoneDays: 0 },
+  daily: {
+    date: dateKey(0),
+    mins: 0,
+    cards: 0,
+    cardXp: 0,
+    morningStudy: false,
+    checkinDone: false,
+    missions: [],
+    claimedMissions: []
+  },
   lastBackup: null,
   snapIndex: 0
 };
+
+function generateDailyMissions(today) {
+  const pool = [
+    { id: 'cards20', label: 'Repasar 20 tarjetas hoy', xp: 40, attr: 'INT' },
+    { id: 'focus60', label: 'Acumular 60 min de enfoque', xp: 50, attr: 'INT' },
+    { id: 'morning', label: 'Hacer 1 Pomodoro antes de las 13:00', xp: 40, attr: 'DIS' },
+    { id: 'review_sab', label: 'Completar el Check-in Nocturno', xp: 35, attr: 'SAB' }
+  ];
+  const seed = today.split('-').reduce((a, b) => a + parseInt(b, 10), 0);
+  const m1 = pool[seed % pool.length];
+  const m2 = pool[(seed + 1) % pool.length];
+  return [
+    { id: 'min_day', label: 'Día mínimo: 1 Pomodoro + Check-in', xp: 50, attr: 'SAB' },
+    m1,
+    m2
+  ];
+}
 
 async function initApp() {
   if (navigator.storage && navigator.storage.persist) {
@@ -472,12 +625,54 @@ async function initApp() {
   }
   const saved = await dbGet('main_state');
   if (saved) {
-    state = { ...state, ...saved };
+    state = {
+      ...state,
+      ...saved,
+      streak: { ...state.streak, ...(saved.streak || {}) },
+      debuffs: { ...state.debuffs, ...(saved.debuffs || {}) },
+      customHabits: saved.customHabits || []
+    };
   }
-  if (state.daily.date !== todayStr()) {
-    state.daily = { date: todayStr(), mins: 0, cards: 0, cardXp: 0 };
+
+  const today = dateKey(0);
+  const yesterday = dateKey(-1);
+
+  // Reiniciar escudo semanal los lunes
+  const wk = getWeekKey();
+  if (state.streak.shieldWeek !== wk) {
+    state.streak.shieldWeek = wk;
+    state.streak.shieldUsed = false;
+  }
+
+  // Verificar continuidad de racha al cambiar de día
+  if (state.streak.lastActiveDate && state.streak.lastActiveDate < yesterday && state.streak.count > 0) {
+    if (!state.streak.shieldUsed && state.streak.lastActiveDate === dateKey(-2)) {
+      state.streak.shieldUsed = true;
+      state.streak.lastActiveDate = yesterday;
+      showToast('🛡️ ¡Tu Escudo Semanal salvó tu racha de ayer!');
+    } else {
+      state.streak.count = 0;
+    }
+  }
+
+  if (!state.daily || state.daily.date !== today) {
+    state.daily = {
+      date: today,
+      mins: 0,
+      cards: 0,
+      cardXp: 0,
+      morningStudy: false,
+      checkinDone: false,
+      missions: generateDailyMissions(today),
+      claimedMissions: []
+    };
+    await saveState();
+  } else if (!state.daily.missions || state.daily.missions.length === 0) {
+    state.daily.missions = generateDailyMissions(today);
     await saveState();
   }
+
+  checkMissions();
   renderAll();
 }
 
@@ -487,10 +682,20 @@ async function saveState() {
   await dbSet('snapshot_' + state.snapIndex, state);
 }
 
-// --- 3. CÁLCULO DE NIVELES Y XP ---
+// --- 3. CÁLCULO DE NIVELES, MULTIPLICADOR Y DEBUFFS ---
+function getStreakMultiplier() {
+  if (state.streak.count >= 7) return 1.25;
+  if (state.streak.count >= 3) return 1.1;
+  return 1.0;
+}
+
+function hasActiveDebuff() {
+  return state.debuffs.badSleepDays >= 2 || state.debuffs.badPhoneDays >= 2;
+}
+
 function calcLevel(totalXp) {
   let lvl = 1;
-  let req = 400; // 300 + 1*100
+  let req = 400;
   let rem = totalXp;
   while (rem >= req) {
     rem -= req;
@@ -507,7 +712,7 @@ function calcAttrLevel(attrXp) {
   while (rem >= req) {
     rem -= req;
     lvl++;
-    req += 50; // Curva progresiva 250, 300, 350...
+    req += 50;
   }
   return lvl;
 }
@@ -519,13 +724,46 @@ function getRankTitle(lvl) {
   return 'Maestro de la Disciplina';
 }
 
-function awardXP(amount, attr, reason) {
-  if (amount <= 0) return;
-  state.xp.total += amount;
-  state.xp[attr] = (state.xp[attr] || 0) + amount;
-  state.events.unshift({ date: todayStr(), text: reason, xp: amount, attr });
-  if (state.events.length > 50) state.events.pop();
-  showToast(`+${amount} XP (${attr}) - ${reason}`);
+function awardXP(baseAmount, attr, reason) {
+  if (baseAmount <= 0) return;
+  let mult = getStreakMultiplier();
+  if (hasActiveDebuff()) mult *= 0.8; // -20% por fatiga o dispersión
+  const finalAmount = Math.max(1, Math.round(baseAmount * mult));
+
+  state.xp.total += finalAmount;
+  state.xp[attr] = (state.xp[attr] || 0) + finalAmount;
+  state.events.unshift({ date: dateKey(0), text: reason, xp: finalAmount, attr });
+  if (state.events.length > 60) state.events.pop();
+  showToast(`+${finalAmount} XP (${attr}) · ${reason}`);
+}
+
+function evaluateMinimumDay() {
+  if (state.daily.mins >= 20 && state.daily.checkinDone) {
+    const today = dateKey(0);
+    if (state.streak.lastActiveDate !== today) {
+      state.streak.count += 1;
+      state.streak.lastActiveDate = today;
+      showToast(`🔥 ¡Día mínimo cumplido! Racha: ${state.streak.count} días`);
+    }
+  }
+}
+
+function checkMissions() {
+  if (!state.daily.missions) return;
+  state.daily.missions.forEach(m => {
+    if (state.daily.claimedMissions.includes(m.id)) return;
+    let completed = false;
+    if (m.id === 'min_day') completed = state.daily.mins >= 20 && state.daily.checkinDone;
+    if (m.id === 'cards20') completed = state.daily.cards >= 20;
+    if (m.id === 'focus60') completed = state.daily.mins >= 60;
+    if (m.id === 'morning') completed = state.daily.morningStudy;
+    if (m.id === 'review_sab') completed = state.daily.checkinDone;
+
+    if (completed) {
+      state.daily.claimedMissions.push(m.id);
+      awardXP(m.xp, m.attr, `Misión: ${m.label}`);
+    }
+  });
 }
 
 // --- 4. NAVEGACIÓN Y RENDER ---
@@ -542,23 +780,82 @@ function showToast(msg) {
   el.textContent = msg;
   el.style.display = 'block';
   clearTimeout(el._t);
-  el._t = setTimeout(() => el.style.display = 'none', 2800);
+  el._t = setTimeout(() => el.style.display = 'none', 3000);
 }
 
 function renderAll() {
   const { lvl, rem, req } = calcLevel(state.xp.total);
   const rank = getRankTitle(lvl);
+  const mult = getStreakMultiplier();
 
   document.getElementById('hdr-title').textContent = rank;
   document.getElementById('hdr-sub').textContent = `Nivel ${lvl}`;
+  document.getElementById('hdr-streak').textContent = `🔥 ${state.streak.count}d (x${mult})`;
   document.getElementById('hdr-xp').textContent = `${rem} / ${req} XP`;
 
   document.getElementById('hoy-lvl-label').textContent = `Nivel ${lvl}`;
   document.getElementById('hoy-xp-bar').style.width = `${Math.min(100, (rem / req) * 100)}%`;
   document.getElementById('hoy-xp-text').textContent = `${rem} / ${req} XP`;
-  document.getElementById('hoy-card-cap').textContent = `XP Tarjetas hoy: ${state.daily.cardXp} / 150`;
+  document.getElementById('hoy-shield').textContent = state.streak.shieldUsed ? '🛡️ Escudo: Usado esta semana' : '🛡️ Escudo: Disponible';
+  document.getElementById('hoy-card-cap').textContent = `Tarjetas: ${state.daily.cardXp}/150 XP`;
   document.getElementById('hoy-mins').textContent = `${state.daily.mins} min`;
   document.getElementById('hoy-cards').textContent = state.daily.cards;
+
+  // Debuffs banner
+  const debuffBox = document.getElementById('debuff-box');
+  const activeDebuffs = [];
+  if (state.debuffs.badSleepDays >= 2) activeDebuffs.push('Fatiga por falta de sueño');
+  if (state.debuffs.badPhoneDays >= 2) activeDebuffs.push('Dispersión digital (+5h celular)');
+  if (activeDebuffs.length > 0) {
+    debuffBox.style.display = 'block';
+    debuffBox.innerHTML = `<strong>⚠️ Estado activo (-20% XP):</strong> ${activeDebuffs.join(' y ')}. Cumplí hoy en el check-in para recuperarte.`;
+  } else {
+    debuffBox.style.display = 'none';
+  }
+
+  // Misiones
+  const mList = document.getElementById('missions-list');
+  mList.innerHTML = (state.daily.missions || []).map(m => {
+    const done = state.daily.claimedMissions.includes(m.id);
+    return `<div class="mission-item ${done ? 'done' : ''}">
+      <span>${done ? '✅' : '⬜'} ${m.label}</span>
+      <strong style="color:var(--primary); font-size:0.85rem;">+${m.xp} ${m.attr}</strong>
+    </div>`;
+  }).join('');
+
+  // Check-in nocturno
+  const chkBadge = document.getElementById('checkin-badge');
+  const btnChk = document.getElementById('btn-save-checkin');
+  if (state.daily.checkinDone) {
+    chkBadge.textContent = 'Completado hoy ✅';
+    chkBadge.style.color = 'var(--success)';
+    btnChk.disabled = true;
+    btnChk.textContent = 'Cierre del día guardado';
+  } else {
+    chkBadge.textContent = 'Pendiente';
+    chkBadge.style.color = 'var(--warning)';
+    btnChk.disabled = false;
+    btnChk.textContent = 'Guardar Cierre del Día';
+  }
+
+  // Hábitos personalizados en Check-in y en Más
+  const chkCustom = document.getElementById('custom-habits-checkin');
+  chkCustom.innerHTML = state.customHabits.map(h =>
+    `<label class="check-row">
+      <span>⭐ ${h.name} <small style="color:var(--primary);">(+${h.xp} ${h.attr})</small></span>
+      <input type="checkbox" class="custom-hab-chk" data-id="${h.id}" />
+    </label>`
+  ).join('');
+
+  const habList = document.getElementById('custom-habits-list');
+  habList.innerHTML = state.customHabits.length === 0
+    ? '<p style="font-size:0.85rem;">Todavía no creaste hábitos personalizados.</p>'
+    : state.customHabits.map(h =>
+      `<div class="stat-box" style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+        <div><strong>${h.name}</strong><div style="font-size:0.8rem; color:var(--muted);">+${h.xp} ${h.attr}</div></div>
+        <button class="chip danger" style="flex:0;" onclick="deleteCustomHabit('${h.id}')">Borrar</button>
+      </div>`
+    ).join('');
 
   // Héroe
   document.getElementById('hero-rank').textContent = `${rank} (Nvl ${lvl})`;
@@ -570,17 +867,15 @@ function renderAll() {
 
   // Historial
   const evList = document.getElementById('events-list');
-  if (state.events.length === 0) {
-    evList.innerHTML = 'Sin actividad registrada aún.';
-  } else {
-    evList.innerHTML = state.events.slice(0, 15).map(e =>
+  evList.innerHTML = state.events.length === 0
+    ? 'Sin actividad registrada aún.'
+    : state.events.slice(0, 15).map(e =>
       `<div style="padding:6px 0; border-bottom:1px solid var(--surface-2);">
         <strong style="color:var(--primary);">+${e.xp} ${e.attr}</strong> · ${e.text} <span style="font-size:0.75rem;">(${e.date})</span>
       </div>`
     ).join('');
-  }
 
-  // Mazos y selector
+  // Mazos
   const decksList = document.getElementById('decks-list');
   const deckSelect = document.getElementById('inp-deck');
   if (state.decks.length === 0) {
@@ -598,7 +893,6 @@ function renderAll() {
         <button class="chip danger" style="flex:0;" onclick="deleteDeck('${d.id}')">Borrar</button>
       </div>`;
     }).join('');
-
     deckSelect.innerHTML = state.decks.map(d => `<option value="${d.id}">${d.name} (${d.cards.length})</option>`).join('');
   }
 
@@ -607,10 +901,7 @@ function renderAll() {
   const bAlert = document.getElementById('backup-alert');
   if (!state.lastBackup) {
     bStatus.textContent = 'Último respaldo: Nunca';
-    if (state.xp.total > 100) {
-      bAlert.style.display = 'block';
-      document.getElementById('backup-alert-text').textContent = 'Todavía no hiciste tu primer respaldo de seguridad.';
-    }
+    bAlert.style.display = state.xp.total > 100 ? 'block' : 'none';
   } else {
     const days = Math.floor((Date.now() - state.lastBackup) / 86400000);
     bStatus.textContent = `Último respaldo: hace ${days} día(s)`;
@@ -618,19 +909,74 @@ function renderAll() {
   }
 }
 
-// --- 5. TEMPORIZADOR POMODORO (HORA DE FIN + WAKE LOCK) ---
+// --- 5. CHECK-IN NOCTURNO Y HÁBITOS PERSONALIZADOS ---
+function toggleSleepBonus() {
+  const checked = document.getElementById('chk-sleep6').checked;
+  document.getElementById('row-sleep75').style.display = checked ? 'flex' : 'none';
+  if (!checked) document.getElementById('chk-sleep75').checked = false;
+}
+
+function togglePhoneBonus() {
+  const checked = document.getElementById('chk-phone5').checked;
+  document.getElementById('row-phone3').style.display = checked ? 'flex' : 'none';
+  if (!checked) document.getElementById('chk-phone3').checked = false;
+}
+
+async function submitCheckin() {
+  if (state.daily.checkinDone) return;
+
+  const sleep6 = document.getElementById('chk-sleep6').checked;
+  const sleep75 = document.getElementById('chk-sleep75').checked;
+  const train = document.getElementById('chk-train').checked;
+  const phone5 = document.getElementById('chk-phone5').checked;
+  const phone3 = document.getElementById('chk-phone3').checked;
+
+  // Actualizar contadores de debuff
+  state.debuffs.badSleepDays = sleep6 ? 0 : state.debuffs.badSleepDays + 1;
+  state.debuffs.badPhoneDays = phone5 ? 0 : state.debuffs.badPhoneDays + 1;
+
+  if (sleep6) awardXP(50, 'VIT', 'Dormir +6 horas');
+  if (sleep6 && sleep75) awardXP(20, 'VIT', 'Bono sueño +7.5 hs');
+  if (train) awardXP(60, 'VIT', 'Entrenamiento realizado');
+  if (phone5) awardXP(80, 'DIS', 'Celular principal < 5 hs');
+  if (phone5 && phone3) awardXP(40, 'DIS', 'Bono celular < 3 hs');
+
+  document.querySelectorAll('.custom-hab-chk:checked').forEach(el => {
+    const hab = state.customHabits.find(h => h.id === el.dataset.id);
+    if (hab) awardXP(hab.xp, hab.attr, `Hábito: ${hab.name}`);
+  });
+
+  state.daily.checkinDone = true;
+  evaluateMinimumDay();
+  checkMissions();
+  await saveState();
+  renderAll();
+}
+
+async function addCustomHabit() {
+  const name = document.getElementById('hab-name').value.trim();
+  const attr = document.getElementById('hab-attr').value;
+  const xp = parseInt(document.getElementById('hab-xp').value, 10) || 30;
+  if (!name) return;
+
+  state.customHabits.push({ id: 'h_' + Date.now(), name, attr, xp });
+  document.getElementById('hab-name').value = '';
+  await saveState();
+  renderAll();
+  showToast('Hábito agregado al check-in');
+}
+
+async function deleteCustomHabit(id) {
+  state.customHabits = state.customHabits.filter(h => h.id !== id);
+  await saveState();
+  renderAll();
+}
+
+// --- 6. TEMPORIZADOR POMODORO ---
 let timer = {
-  running: false,
-  paused: false,
-  phase: 'focus', // 'focus' | 'break'
-  focusMins: 25,
-  breakMins: 5,
-  endTime: 0,
-  remainingMs: 0,
-  wasPaused: false,
-  mode: 'external',
-  intervalId: null,
-  wakeLock: null
+  running: false, paused: false, phase: 'focus',
+  focusMins: 25, breakMins: 5, endTime: 0, remainingMs: 0,
+  wasPaused: false, mode: 'external', intervalId: null, wakeLock: null
 };
 
 function setPreset(f, b, btn) {
@@ -647,17 +993,12 @@ function toggleDeckSelect() {
 
 async function requestWakeLock() {
   try {
-    if ('wakeLock' in navigator) {
-      timer.wakeLock = await navigator.wakeLock.request('screen');
-    }
+    if ('wakeLock' in navigator) timer.wakeLock = await navigator.wakeLock.request('screen');
   } catch (e) {}
 }
 
 function releaseWakeLock() {
-  if (timer.wakeLock) {
-    timer.wakeLock.release().catch(() => {});
-    timer.wakeLock = null;
-  }
+  if (timer.wakeLock) { timer.wakeLock.release().catch(() => {}); timer.wakeLock = null; }
 }
 
 function startSession() {
@@ -667,20 +1008,12 @@ function startSession() {
 
   if (mode === 'active') {
     const deckId = document.getElementById('inp-deck').value;
-    if (!deckId) {
-      alert('Primero creá o cargá un mazo en la pestaña Mazos.');
-      return;
-    }
+    if (!deckId) { alert('Primero creá o cargá un mazo en la pestaña Mazos.'); return; }
     setupCardQueue(deckId);
   }
 
-  timer.focusMins = f;
-  timer.breakMins = b;
-  timer.mode = mode;
-  timer.phase = 'focus';
-  timer.wasPaused = false;
-  timer.paused = false;
-  timer.running = true;
+  timer.focusMins = f; timer.breakMins = b; timer.mode = mode;
+  timer.phase = 'focus'; timer.wasPaused = false; timer.paused = false; timer.running = true;
   timer.endTime = Date.now() + f * 60 * 1000;
 
   document.getElementById('study-setup').style.display = 'none';
@@ -699,14 +1032,9 @@ function startSession() {
 function tickTimer() {
   if (!timer.running || timer.paused) return;
   const diff = timer.endTime - Date.now();
-  if (diff <= 0) {
-    handlePhaseComplete();
-    return;
-  }
+  if (diff <= 0) { handlePhaseComplete(); return; }
   const totalSec = Math.ceil(diff / 1000);
-  const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
-  const s = String(totalSec % 60).padStart(2, '0');
-  const formatted = `${m}:${s}`;
+  const formatted = `${String(Math.floor(totalSec / 60)).padStart(2, '0')}:${String(totalSec % 60).padStart(2, '0')}`;
   document.getElementById('ext-clock').textContent = formatted;
   document.getElementById('act-clock').textContent = formatted;
 }
@@ -714,8 +1042,7 @@ function tickTimer() {
 function togglePause() {
   if (!timer.running) return;
   if (!timer.paused) {
-    timer.paused = true;
-    timer.wasPaused = true;
+    timer.paused = true; timer.wasPaused = true;
     timer.remainingMs = timer.endTime - Date.now();
     document.getElementById('btn-pause').textContent = 'Reanudar';
   } else {
@@ -730,10 +1057,8 @@ function beepAndVibrate() {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.value = 660;
-    osc.connect(ctx.destination);
-    osc.start();
+    osc.type = 'sine'; osc.frequency.value = 660;
+    osc.connect(ctx.destination); osc.start();
     setTimeout(() => osc.stop(), 350);
   } catch (e) {}
 }
@@ -743,14 +1068,14 @@ async function handlePhaseComplete() {
   if (timer.phase === 'focus') {
     const mins = timer.focusMins;
     state.daily.mins += mins;
-    awardXP(mins * 2, 'INT', `Pomodoro ${mins} min`);
+    if (new Date().getHours() < 13) state.daily.morningStudy = true;
 
-    if (!timer.wasPaused && mins >= 20) {
-      awardXP(20, 'DIS', 'Sesión sin pausas');
-    }
-    if (state.daily.mins >= 120 && state.daily.mins - mins < 120) {
-      awardXP(60, 'INT', 'Meta diaria de +2 hs');
-    }
+    awardXP(mins * 2, 'INT', `Pomodoro ${mins} min`);
+    if (!timer.wasPaused && mins >= 20) awardXP(20, 'DIS', 'Sesión sin pausas');
+    if (state.daily.mins >= 120 && state.daily.mins - mins < 120) awardXP(60, 'INT', 'Meta diaria +2 hs');
+
+    evaluateMinimumDay();
+    checkMissions();
     await saveState();
     renderAll();
 
@@ -769,9 +1094,7 @@ async function handlePhaseComplete() {
 }
 
 function abortSession() {
-  if (confirm('¿Querés terminar la sesión actual?')) {
-    finishSession('Sesión finalizada');
-  }
+  if (confirm('¿Querés terminar la sesión actual?')) finishSession('Sesión finalizada');
 }
 
 function finishSession(msg) {
@@ -784,10 +1107,8 @@ function finishSession(msg) {
   renderAll();
 }
 
-// --- 6. MOTOR DE TARJETAS Y SRS SIMPLE ---
-let sessionDeck = null;
-let cardQueue = [];
-let currentCard = null;
+// --- 7. MOTOR DE TARJETAS Y SRS ---
+let sessionDeck = null, cardQueue = [], currentCard = null;
 
 function setupCardQueue(deckId) {
   sessionDeck = state.decks.find(d => d.id === deckId);
@@ -816,9 +1137,7 @@ function nextCard() {
     document.getElementById('mc-controls').style.display = 'block';
     document.getElementById('mc-explanation').style.display = 'none';
     document.getElementById('btn-mc-next').style.display = 'none';
-
-    const optsDiv = document.getElementById('mc-options');
-    optsDiv.innerHTML = currentCard.options.map(opt =>
+    document.getElementById('mc-options').innerHTML = currentCard.options.map(opt =>
       `<button class="mc-option" data-letter="${opt.letter}" onclick="answerMC('${opt.letter}', this)">${opt.letter}) ${opt.text}</button>`
     ).join('');
   } else {
@@ -836,41 +1155,34 @@ function revealAnswer() {
 }
 
 async function rateCard(quality) {
-  // quality: 1 = No la sabía, 2 = Dudé, 3 = Fácil
   const dayMs = 86400000;
   if (quality === 1) {
-    currentCard.interval = 0;
-    currentCard.nextDue = Date.now();
-    cardQueue.push(currentCard); // Vuelve en la misma sesión
+    currentCard.interval = 0; currentCard.nextDue = Date.now();
+    currentCard.lapses = (currentCard.lapses || 0) + 1;
+    cardQueue.push(currentCard);
   } else if (quality === 2) {
-    currentCard.interval = 1;
-    currentCard.nextDue = Date.now() + dayMs;
+    currentCard.interval = 1; currentCard.nextDue = Date.now() + dayMs;
   } else {
     currentCard.interval = (currentCard.interval || 1) * 3;
     currentCard.nextDue = Date.now() + currentCard.interval * dayMs;
   }
-
-  const isSuccess = quality >= 2;
-  await registerCardXP(isSuccess);
+  await registerCardXP(quality >= 2);
   nextCard();
 }
 
 async function answerMC(letter, btnEl) {
   const buttons = document.querySelectorAll('#mc-options .mc-option');
   buttons.forEach(b => b.disabled = true);
-
   const isCorrect = letter.toLowerCase() === currentCard.ans.toLowerCase();
   btnEl.classList.add(isCorrect ? 'correct' : 'wrong');
 
   if (!isCorrect) {
+    currentCard.lapses = (currentCard.lapses || 0) + 1;
     buttons.forEach(b => {
-      if (b.dataset.letter.toLowerCase() === currentCard.ans.toLowerCase()) {
-        b.classList.add('correct');
-      }
+      if (b.dataset.letter.toLowerCase() === currentCard.ans.toLowerCase()) b.classList.add('correct');
     });
     cardQueue.push(currentCard);
   }
-
   if (currentCard.exp) {
     const expEl = document.getElementById('mc-explanation');
     expEl.textContent = currentCard.exp;
@@ -885,16 +1197,16 @@ async function registerCardXP(isCorrect) {
   const rawXp = isCorrect ? 3 : 1;
   const allowed = Math.max(0, 150 - state.daily.cardXp);
   const granted = Math.min(rawXp, allowed);
-
   if (granted > 0) {
     state.daily.cardXp += granted;
     awardXP(granted, 'INT', isCorrect ? 'Tarjeta acertada' : 'Intento de tarjeta');
   }
+  checkMissions();
   await saveState();
   renderAll();
 }
 
-// --- 7. PARSER E IMPORTADOR DE BLOQUES P: / R: / E: ---
+// --- 8. PARSER E IMPORTADOR DE BLOQUES ---
 let parsedCardsBuffer = [];
 
 function parseBlocks(raw) {
@@ -904,62 +1216,38 @@ function parseBlocks(raw) {
   let current = [];
 
   for (const line of lines) {
-    if (line.startsWith('# MAZO:')) {
-      deckName = line.replace('# MAZO:', '').trim();
-      continue;
-    }
+    if (line.startsWith('# MAZO:')) { deckName = line.replace('# MAZO:', '').trim(); continue; }
     if (line.startsWith('#')) continue;
-    if (line.trim() === '') {
-      if (current.length) { blocks.push(current); current = []; }
-    } else {
-      current.push(line.trim());
-    }
+    if (line.trim() === '') { if (current.length) { blocks.push(current); current = []; } }
+    else { current.push(line.trim()); }
   }
   if (current.length) blocks.push(current);
 
-  const valid = [];
-  const errors = [];
-
+  const valid = [], errors = [];
   blocks.forEach((blk, idx) => {
-    let q = '', ans = '', exp = '', options = [];
-    let field = '';
-
+    let q = '', ans = '', exp = '', options = [], field = '';
     for (const l of blk) {
       if (l.startsWith('P:')) { field = 'q'; q = l.slice(2).trim(); }
       else if (l.startsWith('R:')) { field = 'ans'; ans = l.slice(2).trim(); }
       else if (l.startsWith('E:')) { field = 'exp'; exp = l.slice(2).trim(); }
-      else if (/^[a-e]\)/i.test(l)) {
-        field = 'opt';
-        options.push({ letter: l[0].toLowerCase(), text: l.slice(2).trim() });
-      } else {
+      else if (/^[a-e]\)/i.test(l)) { field = 'opt'; options.push({ letter: l[0].toLowerCase(), text: l.slice(2).trim() }); }
+      else {
         if (field === 'q') q += ' ' + l;
         else if (field === 'ans') ans += ' ' + l;
         else if (field === 'exp') exp += ' ' + l;
       }
     }
-
-    if (!q || !ans) {
-      errors.push(`Bloque ${idx + 1}: falta P: o R:`);
-      return;
-    }
+    if (!q || !ans) { errors.push(`Bloque ${idx + 1}: falta P: o R:`); return; }
     const isMC = options.length >= 2;
     if (isMC && !options.some(o => o.letter === ans.toLowerCase())) {
       errors.push(`Bloque ${idx + 1}: R: (${ans}) no coincide con las opciones`);
       return;
     }
-
     valid.push({
       id: 'c_' + Math.random().toString(36).slice(2, 9),
-      type: isMC ? 'mc' : 'fc',
-      q,
-      options,
-      ans,
-      exp,
-      nextDue: 0,
-      interval: 0
+      type: isMC ? 'mc' : 'fc', q, options, ans, exp, nextDue: 0, interval: 0, lapses: 0
     });
   });
-
   return { deckName, valid, errors };
 }
 
@@ -970,34 +1258,23 @@ function previewImport() {
     document.getElementById('imp-deck-name').value = deckName;
   }
   parsedCardsBuffer = valid;
-
   const prev = document.getElementById('imp-preview');
   prev.innerHTML = `<strong style="color:var(--success);">${valid.length} tarjetas válidas</strong> · <strong style="color:var(--danger);">${errors.length} errores</strong>` +
     (errors.length ? `<div style="color:var(--danger); margin-top:6px;">${errors.join('<br>')}</div>` : '');
-
   document.getElementById('btn-do-import').style.display = valid.length > 0 ? 'block' : 'none';
 }
 
 async function commitImport() {
   const name = document.getElementById('imp-deck-name').value.trim() || 'Mazo sin título';
   if (parsedCardsBuffer.length === 0) return;
-
   let existing = state.decks.find(d => d.name.toLowerCase() === name.toLowerCase());
-  if (existing) {
-    existing.cards.push(...parsedCardsBuffer);
-  } else {
-    state.decks.push({
-      id: 'd_' + Date.now(),
-      name,
-      cards: parsedCardsBuffer
-    });
-  }
+  if (existing) existing.cards.push(...parsedCardsBuffer);
+  else state.decks.push({ id: 'd_' + Date.now(), name, cards: parsedCardsBuffer });
 
   document.getElementById('imp-text').value = '';
   document.getElementById('imp-preview').innerHTML = '';
   document.getElementById('btn-do-import').style.display = 'none';
   parsedCardsBuffer = [];
-
   await saveState();
   renderAll();
   showToast(`Mazo "${name}" guardado`);
@@ -1027,7 +1304,7 @@ R: Aproximadamente -70 mV (negativo en el interior respecto al exterior).`;
   previewImport();
 }
 
-// --- 8. BACKUP Y RESTAURACIÓN ---
+// --- 9. BACKUP Y RESTAURACIÓN ---
 async function exportBackup() {
   state.lastBackup = Date.now();
   await saveState();
@@ -1035,21 +1312,15 @@ async function exportBackup() {
 
   const dataStr = JSON.stringify(state, null, 2);
   const blob = new Blob([dataStr], { type: 'application/json' });
-  const fileName = `studyrpg_backup_${todayStr()}.json`;
+  const fileName = `studyrpg_backup_${dateKey(0)}.json`;
   const file = new File([blob], fileName, { type: 'application/json' });
 
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: 'Backup StudyRPG' });
-      return;
-    } catch (e) {}
+    try { await navigator.share({ files: [file], title: 'Backup StudyRPG' }); return; } catch (e) {}
   }
-
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  a.click();
+  a.href = url; a.download = fileName; a.click();
   URL.revokeObjectURL(url);
 }
 
@@ -1072,7 +1343,6 @@ function importBackup(event) {
   reader.readAsText(file);
 }
 
-// --- 9. REGISTRO SERVICE WORKER ---
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
