@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
-  <title>StudyRPG v3.2</title>
+  <title>StudyRPG v3.2.1</title>
 
   <!-- KaTeX para renderizado rápido de ecuaciones LaTeX -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
@@ -165,7 +165,37 @@
       margin-bottom: 10px;
       font-family: inherit;
     }
-    textarea { min-height: 140px; user-select: text; }
+    textarea { min-height: 110px; user-select: text; }
+    /* Tracker de últimos 7 días */
+    .week-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .day-cell {
+      background: var(--bg);
+      border: 1px solid var(--surface-2);
+      border-radius: 10px;
+      padding: 6px 2px;
+      text-align: center;
+      font-size: 0.72rem;
+    }
+    .day-cell.today {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+    .day-cell.complete {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: var(--success);
+    }
+    .day-cell.partial {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: var(--warning);
+    }
+    .day-cell .d-name { color: var(--muted); font-weight: 700; text-transform: uppercase; font-size: 0.65rem; }
+    .day-cell .d-icon { font-size: 1rem; margin: 3px 0; }
+    .day-cell .d-mins { color: var(--muted); font-size: 0.65rem; }
     .check-row {
       display: flex;
       align-items: center;
@@ -230,7 +260,6 @@
       user-select: text;
       overflow-x: auto;
     }
-    /* Contenedor interno de flujo normal para que las fórmulas $...$ no salten de renglón */
     .math-content {
       display: block;
       width: 100%;
@@ -264,6 +293,25 @@
       padding: 12px;
       border-radius: 12px;
     }
+    .edit-card-item {
+      background: var(--bg);
+      border: 1px solid var(--surface-2);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .srs-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+    .srs-hard { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .srs-mastered { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .srs-learning { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .srs-new { background: rgba(148, 163, 184, 0.2); color: var(--muted); }
     .room-box {
       background: var(--bg);
       border-radius: 12px;
@@ -369,6 +417,15 @@
       </div>
     </div>
 
+    <!-- TRACKER DE LOS ÚLTIMOS 7 DÍAS -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0; font-size:1rem;">Últimos 7 días</h3>
+        <span style="font-size:0.75rem; color:var(--muted);">✅ Completo · 🔥 Activo</span>
+      </div>
+      <div class="week-grid" id="week-tracker"></div>
+    </div>
+
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
         <h3 style="margin:0;">Misiones del Día</h3>
@@ -425,12 +482,6 @@
 
       <button class="success" style="width:100%; margin-top:8px;" id="btn-save-checkin" onclick="submitCheckin()">Guardar Cierre del Día</button>
     </div>
-
-    <div class="card" id="backup-alert" style="display:none; border-color: var(--warning);">
-      <h3 style="color:var(--warning);">Respaldo recomendado</h3>
-      <p id="backup-alert-text">Pasaron varios días desde tu último backup.</p>
-      <button class="warning" style="width:100%;" onclick="exportBackup()">Guardar copia de seguridad ahora</button>
-    </div>
   </section>
 
   <!-- TAB 2: ESTUDIAR -->
@@ -443,7 +494,6 @@
           <button class="chip" id="type-stopwatch" onclick="setTimerType('stopwatch')">⏱️ Cronómetro</button>
         </div>
 
-        <!-- Configuración Pomodoro -->
         <div id="pomodoro-config">
           <p>Elegí un preset o ajustá los minutos manualmente:</p>
           <div class="row" style="margin-bottom:10px;">
@@ -464,7 +514,6 @@
           </div>
         </div>
 
-        <!-- Nota Cronómetro -->
         <div id="stopwatch-config" style="display:none;">
           <p>Cuenta el tiempo hacia arriba sin límite. Podés pausar y retomar cuando quieras, y al terminar la unidad tocás <strong>Finalizar</strong> para sumar los minutos y su XP.</p>
         </div>
@@ -560,21 +609,96 @@
 
   <!-- TAB 3: MAZOS -->
   <section id="tab-mazos" class="tab-view">
-    <div class="card">
-      <h3>Importar Preguntas</h3>
-      <p>Pegá bloques separados por una línea en blanco usando <code>P:</code>, <code>R:</code> y opcionalmente <code>a) b) c) d)</code> y <code>E:</code>. Soporta ecuaciones LaTeX con <code>$...$</code> y <code>$$...$$</code>.</p>
-      <input type="text" id="imp-deck-name" placeholder="Nombre del mazo (ej: Mecánica del Continuo)" />
-      <textarea id="imp-text" placeholder="# MAZO: Mecánica del Continuo&#10;&#10;P: ¿Qué condición garantiza el equilibrio local de momentos?&#10;a) $\sigma_{ij} = -\sigma_{ji}$&#10;b) $\sigma_{ij} = \sigma_{ji}$&#10;c) $\delta_{ij} = 0$&#10;R: b&#10;E: La simetría del tensor de tensiones ($\sigma_{ij} = \sigma_{ji}$) anula el término rotacional interno."></textarea>
-      <div class="row">
-        <button onclick="previewImport()">Validar formato</button>
-        <button class="primary" id="btn-do-import" style="display:none;" onclick="commitImport()">Importar válidas</button>
+    <!-- EDITOR DE MAZO Y TARJETAS -->
+    <div class="card" id="deck-editor-card" style="display:none; border-color: var(--primary);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0; color:var(--primary);">✏️ Editar Mazo</h3>
+        <button class="chip" style="flex:0;" onclick="closeDeckEditor()">Cerrar</button>
       </div>
-      <div id="imp-preview" style="margin-top:10px; font-size:0.9rem;"></div>
+
+      <label style="font-size:0.8rem; color:var(--muted);">Nombre del mazo</label>
+      <div class="row" style="margin-bottom:10px;">
+        <input type="text" id="edit-deck-name" style="margin-bottom:0; flex:3;" />
+        <button class="chip success" style="flex:1;" onclick="saveDeckName()">Guardar</button>
+      </div>
+
+      <!-- Formulario de edición / creación de tarjeta -->
+      <div id="card-edit-form" style="display:none; background:var(--bg); padding:12px; border-radius:12px; border:1px solid var(--surface-2); margin-bottom:12px;">
+        <strong id="card-form-title" style="display:block; margin-bottom:8px; color:var(--primary);">Editando Tarjeta</strong>
+
+        <label style="font-size:0.8rem; color:var(--muted);">Tipo de tarjeta</label>
+        <select id="edit-card-type" onchange="toggleEditCardType()">
+          <option value="fc">Flashcard (Pregunta / Respuesta)</option>
+          <option value="mc">Opción Múltiple (a, b, c, d)</option>
+        </select>
+
+        <label style="font-size:0.8rem; color:var(--muted);">Pregunta (P:)</label>
+        <textarea id="edit-card-q" style="min-height:80px;"></textarea>
+
+        <div id="edit-fc-fields">
+          <label style="font-size:0.8rem; color:var(--muted);">Respuesta (R:)</label>
+          <textarea id="edit-card-ans-fc" style="min-height:80px;"></textarea>
+        </div>
+
+        <div id="edit-mc-fields" style="display:none;">
+          <label style="font-size:0.8rem; color:var(--muted);">Opciones</label>
+          <input type="text" id="edit-opt-a" placeholder="Opción a)" />
+          <input type="text" id="edit-opt-b" placeholder="Opción b)" />
+          <input type="text" id="edit-opt-c" placeholder="Opción c) (opcional)" />
+          <input type="text" id="edit-opt-d" placeholder="Opción d) (opcional)" />
+
+          <label style="font-size:0.8rem; color:var(--muted);">Letra correcta (R:)</label>
+          <select id="edit-card-ans-mc">
+            <option value="a">a</option>
+            <option value="b">b</option>
+            <option value="c">c</option>
+            <option value="d">d</option>
+          </select>
+
+          <label style="font-size:0.8rem; color:var(--muted);">Explicación opcional (E:)</label>
+          <textarea id="edit-card-exp" style="min-height:65px;"></textarea>
+        </div>
+
+        <label style="font-size:0.8rem; color:var(--muted);">Control de progreso de esta pregunta</label>
+        <select id="edit-card-srs">
+          <option value="keep">Mantener progreso actual (aciertos/fallos)</option>
+          <option value="hard">Marcar como difícil (repasar hoy)</option>
+          <option value="reset">Reiniciar como nueva (sin historial)</option>
+          <option value="mastered">Marcar como acertada / dominada</option>
+        </select>
+
+        <div class="row">
+          <button class="success" onclick="saveEditedCard()">Guardar tarjeta</button>
+          <button onclick="cancelCardEdit()">Cancelar</button>
+          <button class="danger" id="btn-delete-card" style="flex:0;" onclick="deleteEditedCard()">Borrar</button>
+        </div>
+      </div>
+
+      <div class="row" style="margin-bottom:10px;">
+        <button class="chip selected" id="flt-all" onclick="setEditorFilter('all')">Todas</button>
+        <button class="chip" id="flt-hard" onclick="setEditorFilter('hard')">Difíciles</button>
+        <button class="chip" id="flt-new" onclick="setEditorFilter('new')">Nuevas</button>
+      </div>
+
+      <button class="primary" style="margin-bottom:10px;" onclick="openNewCardForm()">+ Agregar tarjeta al mazo</button>
+      <div id="edit-cards-list"></div>
     </div>
 
     <div class="card">
       <h3>Mis Mazos</h3>
       <div id="decks-list"></div>
+    </div>
+
+    <div class="card">
+      <h3>Importar Preguntas</h3>
+      <p>Pegá bloques separados por una línea en blanco usando <code>P:</code>, <code>R:</code> y opcionalmente <code>a) b) c) d)</code> y <code>E:</code>. Soporta ecuaciones LaTeX con <code>$...$</code> y <code>$$...$$</code>.</p>
+      <input type="text" id="imp-deck-name" placeholder="Nombre del mazo (ej: Mecánica del Continuo)" />
+      <textarea id="imp-text" style="min-height:140px;" placeholder="# MAZO: Mecánica del Continuo&#10;&#10;P: ¿Qué condición garantiza el equilibrio local de momentos?&#10;a) $\sigma_{ij} = -\sigma_{ji}$&#10;b) $\sigma_{ij} = \sigma_{ji}$&#10;c) $\delta_{ij} = 0$&#10;R: b&#10;E: La simetría del tensor de tensiones ($\sigma_{ij} = \sigma_{ji}$) anula el término rotacional interno."></textarea>
+      <div class="row">
+        <button onclick="previewImport()">Validar formato</button>
+        <button class="primary" id="btn-do-import" style="display:none;" onclick="commitImport()">Importar válidas</button>
+      </div>
+      <div id="imp-preview" style="margin-top:10px; font-size:0.9rem;"></div>
     </div>
   </section>
 
@@ -643,7 +767,7 @@
     </div>
 
     <div class="card">
-      <h3>Historial Reciente</h3>
+      <h3>Historial Reciente (Últimos 15)</h3>
       <p style="font-size:0.8rem;">Tocá <strong>✕</strong> para eliminar un registro y descontar su XP.</p>
       <div id="events-list" style="font-size:0.9rem; color:var(--muted);">Sin actividad registrada aún.</div>
     </div>
@@ -651,6 +775,12 @@
 
   <!-- TAB 5: MÁS -->
   <section id="tab-mas" class="tab-view">
+    <div class="card" id="backup-alert" style="display:none; border-color: var(--warning);">
+      <h3 style="color:var(--warning);">⚠️ Respaldo recomendado</h3>
+      <p id="backup-alert-text">Pasaron varios días desde tu último backup o acumulaste progreso nuevo.</p>
+      <button class="warning" style="width:100%;" onclick="exportBackup()">Guardar copia de seguridad ahora</button>
+    </div>
+
     <div class="card">
       <h3>Hábitos Personalizados</h3>
       <p>Agregá hábitos propios para marcar en tu check-in nocturno:</p>
@@ -676,7 +806,13 @@
       <input type="file" accept=".json" onchange="importBackup(event)" />
     </div>
 
-    <div class="version-footer">StudyRPG · Versión 3.2 (LaTeX + Cronómetro)</div>
+    <div class="card" style="border-color: rgba(239, 68, 68, 0.35);">
+      <h3 style="color:#fca5a5;">Reiniciar Avance</h3>
+      <p>Elimina todos tus registros, XP, nivel, atributos y racha para empezar desde cero, <strong>manteniendo intactos tus mazos</strong>.</p>
+      <button class="danger" style="width:100%;" onclick="resetProgress()">Reiniciar avance (conservar mazos)</button>
+    </div>
+
+    <div class="version-footer">StudyRPG · Versión 3.2.1</div>
   </section>
 </main>
 
@@ -771,6 +907,7 @@ let state = {
   xp: { total: 0, INT: 0, VIT: 0, DIS: 0, SAB: 0 },
   decks: [],
   events: [],
+  history: {},
   customHabits: [],
   streak: { count: 0, lastActiveDate: null, shieldWeek: null, shieldUsed: false },
   debuffs: { badSleepDays: 0, badPhoneDays: 0 },
@@ -799,6 +936,20 @@ function generateDailyMissions(today) {
   ];
 }
 
+function syncTodayHistory() {
+  if (!state.daily || !state.daily.date) return;
+  state.history = state.history || {};
+  state.history[state.daily.date] = {
+    mins: state.daily.mins || 0,
+    cards: state.daily.cards || 0,
+    checkin: !!state.daily.checkinDone
+  };
+  const keys = Object.keys(state.history).sort();
+  while (keys.length > 30) {
+    delete state.history[keys.shift()];
+  }
+}
+
 async function initApp() {
   if (navigator.storage && navigator.storage.persist) {
     navigator.storage.persist().catch(() => {});
@@ -808,12 +959,17 @@ async function initApp() {
     state = {
       ...state,
       ...saved,
+      history: saved.history || {},
       streak: { ...state.streak, ...(saved.streak || {}) },
       debuffs: { ...state.debuffs, ...(saved.debuffs || {}) },
       weekly: { ...state.weekly, ...(saved.weekly || {}) },
       cosmetics: { ...state.cosmetics, ...(saved.cosmetics || {}) },
       customHabits: saved.customHabits || []
     };
+  }
+
+  if (Array.isArray(state.events) && state.events.length > 15) {
+    state.events = state.events.slice(0, 15);
   }
 
   const today = dateKey(0);
@@ -847,10 +1003,14 @@ async function initApp() {
       morningStudy: false, checkinDone: false,
       missions: generateDailyMissions(today), claimedMissions: []
     };
+    syncTodayHistory();
     await saveState();
   } else if (!state.daily.missions || state.daily.missions.length === 0) {
     state.daily.missions = generateDailyMissions(today);
+    syncTodayHistory();
     await saveState();
+  } else {
+    syncTodayHistory();
   }
 
   applyTheme(state.cosmetics.theme);
@@ -859,6 +1019,7 @@ async function initApp() {
 }
 
 async function saveState() {
+  syncTodayHistory();
   state.snapIndex = (state.snapIndex + 1) % 3;
   await dbSet('main_state', state);
   await dbSet('snapshot_' + state.snapIndex, state);
@@ -903,7 +1064,7 @@ function awardXP(baseAmount, attr, reason, meta = {}) {
   state.xp.total += finalAmount;
   state.xp[attr] = (state.xp[attr] || 0) + finalAmount;
   state.events.unshift({ date: dateKey(0), text: reason, xp: finalAmount, attr, ...meta });
-  if (state.events.length > 60) state.events.pop();
+  if (state.events.length > 15) state.events.length = 15;
   showToast(`+${finalAmount} XP (${attr}) · ${reason}`);
 }
 
@@ -930,6 +1091,47 @@ async function deleteEvent(idx) {
   await saveState();
   renderAll();
   showToast('Registro eliminado');
+}
+
+async function resetProgress() {
+  if (!confirm('¿Reiniciar todo tu avance (XP, nivel, racha e historial)? Tus mazos cargados se mantendrán intactos.')) return;
+
+  const today = dateKey(0);
+  const wk = getWeekKey();
+
+  state.xp = { total: 0, INT: 0, VIT: 0, DIS: 0, SAB: 0 };
+  state.events = [];
+  state.history = {};
+  state.streak = { count: 0, lastActiveDate: null, shieldWeek: wk, shieldUsed: false };
+  state.debuffs = { badSleepDays: 0, badPhoneDays: 0 };
+  state.weekly = { weekKey: wk, mins: 0, bossDefeated: false, totalBossWins: 0 };
+  state.cosmetics = { avatar: '🧙‍♂️', theme: 'default' };
+  state.daily = {
+    date: today, mins: 0, cards: 0, cardXp: 0,
+    morningStudy: false, checkinDone: false,
+    missions: generateDailyMissions(today), claimedMissions: []
+  };
+
+  // Mantener todos los mazos y tarjetas, reiniciando solo sus contadores de repaso
+  state.decks.forEach(d => {
+    d.cards.forEach(c => {
+      c.nextDue = 0;
+      c.interval = 0;
+      c.lapses = 0;
+    });
+  });
+
+  ['chk-sleep6', 'chk-sleep75', 'chk-train', 'chk-phone5', 'chk-phone3'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.checked = false;
+  });
+  document.getElementById('row-sleep75').style.display = 'none';
+  document.getElementById('row-phone3').style.display = 'none';
+
+  applyTheme('default');
+  await saveState();
+  renderAll();
+  showToast('Avance reiniciado. Tus mazos siguen intactos.');
 }
 
 function evaluateMinimumDay() {
@@ -1011,6 +1213,46 @@ function showToast(msg) {
   el._t = setTimeout(() => el.style.display = 'none', 3000);
 }
 
+function renderWeekTracker() {
+  const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  const container = document.getElementById('week-tracker');
+  let html = '';
+
+  for (let offset = -6; offset <= 0; offset++) {
+    const dKey = dateKey(offset);
+    const dObj = new Date(dKey + 'T12:00:00');
+    const dayName = dayNames[dObj.getDay()];
+    const dayNum = dObj.getDate();
+    const isToday = offset === 0;
+
+    const hist = state.history?.[dKey];
+    const hasEvents = state.events.some(e => e.date === dKey);
+    const isStreakDay = state.streak.lastActiveDate === dKey;
+
+    const mins = hist ? (hist.mins || 0) : 0;
+    const cards = hist ? (hist.cards || 0) : 0;
+    const checkin = hist ? !!hist.checkin : false;
+
+    const isComplete = (mins >= 20 && checkin) || isStreakDay;
+    const isPartial = !isComplete && (mins > 0 || cards > 0 || checkin || hasEvents);
+
+    let cls = 'day-cell';
+    if (isToday) cls += ' today';
+    if (isComplete) cls += ' complete';
+    else if (isPartial) cls += ' partial';
+
+    const icon = isComplete ? '✅' : (isPartial ? '🔥' : '·');
+    const subLabel = mins > 0 ? `${mins}m` : `${dayNum}`;
+
+    html += `<div class="${cls}">
+      <div class="d-name">${dayName}</div>
+      <div class="d-icon">${icon}</div>
+      <div class="d-mins">${subLabel}</div>
+    </div>`;
+  }
+  container.innerHTML = html;
+}
+
 function renderAll() {
   const { lvl, rem, req } = calcLevel(state.xp.total);
   const rank = getRankTitle(lvl);
@@ -1030,6 +1272,8 @@ function renderAll() {
   document.getElementById('hoy-card-cap').textContent = `Tarjetas: ${state.daily.cardXp}/150 XP`;
   document.getElementById('hoy-mins').textContent = `${state.daily.mins} min`;
   document.getElementById('hoy-cards').textContent = state.daily.cards;
+
+  renderWeekTracker();
 
   const debuffBox = document.getElementById('debuff-box');
   const activeDebuffs = [];
@@ -1130,11 +1374,11 @@ function renderAll() {
     </button>`;
   }).join('');
 
-  // Historial con botón eliminar
+  // Historial limitado a 15 ingresos
   const evList = document.getElementById('events-list');
   evList.innerHTML = state.events.length === 0
     ? 'Sin actividad registrada aún.'
-    : state.events.slice(0, 25).map((e, idx) =>
+    : state.events.slice(0, 15).map((e, idx) =>
       `<div class="event-row">
         <div>
           <strong style="color:var(--primary);">+${e.xp} ${e.attr}</strong> · ${escapeHtml(e.text)}
@@ -1144,7 +1388,7 @@ function renderAll() {
       </div>`
     ).join('');
 
-  // Mazos
+  // Mazos con botón Editar y Borrar
   const decksList = document.getElementById('decks-list');
   const deckSelect = document.getElementById('inp-deck');
   if (state.decks.length === 0) {
@@ -1154,22 +1398,31 @@ function renderAll() {
     const now = Date.now();
     decksList.innerHTML = state.decks.map(d => {
       const due = d.cards.filter(c => (c.nextDue || 0) <= now).length;
-      return `<div class="stat-box" style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
-        <div>
+      const hard = d.cards.filter(c => (c.lapses || 0) > 0 && (c.interval || 0) <= 1).length;
+      return `<div class="stat-box" style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div style="min-width:0;">
           <strong>${escapeHtml(d.name)}</strong>
-          <div style="font-size:0.8rem; color:var(--muted);">${d.cards.length} tarjetas · ${due} para repasar</div>
+          <div style="font-size:0.8rem; color:var(--muted);">${d.cards.length} tarjetas · ${due} pendientes · ${hard} difíciles</div>
         </div>
-        <button class="chip danger" style="flex:0;" onclick="deleteDeck('${d.id}')">Borrar</button>
+        <div style="display:flex; gap:6px; flex:0;">
+          <button class="chip" style="padding:4px 10px;" onclick="openDeckEditor('${d.id}')">Editar</button>
+          <button class="chip danger" style="padding:4px 10px;" onclick="deleteDeck('${d.id}')">Borrar</button>
+        </div>
       </div>`;
     }).join('');
     deckSelect.innerHTML = state.decks.map(d => `<option value="${d.id}">${escapeHtml(d.name)} (${d.cards.length})</option>`).join('');
   }
 
+  if (editorState.deckId) {
+    renderDeckEditorList();
+  }
+
+  // Alerta de copia de seguridad en pestaña Más
   const bStatus = document.getElementById('backup-status');
   const bAlert = document.getElementById('backup-alert');
   if (!state.lastBackup) {
     bStatus.textContent = 'Último respaldo: Nunca';
-    bAlert.style.display = state.xp.total > 100 ? 'block' : 'none';
+    bAlert.style.display = (state.xp.total > 100 || state.decks.length > 0) ? 'block' : 'none';
   } else {
     const days = Math.floor((Date.now() - state.lastBackup) / 86400000);
     bStatus.textContent = `Último respaldo: hace ${days} día(s)`;
@@ -1177,7 +1430,257 @@ function renderAll() {
   }
 }
 
-// --- 7. CHECK-IN Y HÁBITOS ---
+// --- 7. EDITOR DE MAZOS Y TARJETAS ---
+let editorState = {
+  deckId: null,
+  cardId: null, // null = nueva tarjeta
+  filter: 'all' // 'all' | 'hard' | 'new'
+};
+
+function openDeckEditor(deckId) {
+  const deck = state.decks.find(d => d.id === deckId);
+  if (!deck) return;
+  editorState.deckId = deckId;
+  editorState.cardId = null;
+  editorState.filter = 'all';
+
+  document.getElementById('edit-deck-name').value = deck.name;
+  document.getElementById('card-edit-form').style.display = 'none';
+  document.getElementById('deck-editor-card').style.display = 'block';
+  setEditorFilter('all');
+  document.getElementById('deck-editor-card').scrollIntoView({ behavior: 'smooth' });
+}
+
+function closeDeckEditor() {
+  editorState.deckId = null;
+  editorState.cardId = null;
+  document.getElementById('deck-editor-card').style.display = 'none';
+  document.getElementById('card-edit-form').style.display = 'none';
+}
+
+async function saveDeckName() {
+  const deck = state.decks.find(d => d.id === editorState.deckId);
+  if (!deck) return;
+  const newName = document.getElementById('edit-deck-name').value.trim();
+  if (!newName) return;
+  deck.name = newName;
+  await saveState();
+  renderAll();
+  showToast('Nombre del mazo actualizado');
+}
+
+function setEditorFilter(flt) {
+  editorState.filter = flt;
+  ['all', 'hard', 'new'].forEach(f => {
+    document.getElementById('flt-' + f).classList.toggle('selected', f === flt);
+  });
+  renderDeckEditorList();
+}
+
+function getCardSrsStatus(c) {
+  if ((c.lapses || 0) > 0 && (c.interval || 0) <= 1) {
+    return { key: 'hard', label: `Difícil (${c.lapses} fallo${c.lapses > 1 ? 's' : ''})`, cls: 'srs-hard' };
+  }
+  if ((c.interval || 0) >= 3) {
+    return { key: 'mastered', label: `Dominada (int. ${c.interval}d)`, cls: 'srs-mastered' };
+  }
+  if ((c.nextDue || 0) > 0) {
+    return { key: 'learning', label: 'En aprendizaje', cls: 'srs-learning' };
+  }
+  return { key: 'new', label: 'Nueva', cls: 'srs-new' };
+}
+
+function renderDeckEditorList() {
+  const deck = state.decks.find(d => d.id === editorState.deckId);
+  const listEl = document.getElementById('edit-cards-list');
+  if (!deck || !listEl) return;
+
+  const filtered = deck.cards.filter(c => {
+    const st = getCardSrsStatus(c);
+    if (editorState.filter === 'hard') return st.key === 'hard';
+    if (editorState.filter === 'new') return st.key === 'new';
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = '<p style="font-size:0.85rem;">No hay tarjetas en esta vista.</p>';
+    return;
+  }
+
+  listEl.innerHTML = '';
+  filtered.forEach(c => {
+    const st = getCardSrsStatus(c);
+    const item = document.createElement('div');
+    item.className = 'edit-card-item';
+
+    const top = document.createElement('div');
+    top.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;';
+
+    const badge = document.createElement('span');
+    badge.className = `srs-tag ${st.cls}`;
+    badge.textContent = `${st.label} · ${c.type === 'mc' ? 'Opción múltiple' : 'Flashcard'}`;
+
+    const btn = document.createElement('button');
+    btn.className = 'chip';
+    btn.style.cssText = 'flex:0; min-height:34px; padding:2px 10px; font-size:0.82rem;';
+    btn.textContent = 'Editar';
+    btn.onclick = () => openCardEditForm(c.id);
+
+    top.appendChild(badge);
+    top.appendChild(btn);
+
+    const preview = document.createElement('div');
+    preview.style.cssText = 'font-size:0.88rem; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;';
+    preview.textContent = c.q;
+
+    item.appendChild(top);
+    item.appendChild(preview);
+    listEl.appendChild(item);
+  });
+}
+
+function toggleEditCardType() {
+  const type = document.getElementById('edit-card-type').value;
+  document.getElementById('edit-fc-fields').style.display = type === 'fc' ? 'block' : 'none';
+  document.getElementById('edit-mc-fields').style.display = type === 'mc' ? 'block' : 'none';
+}
+
+function openCardEditForm(cardId) {
+  const deck = state.decks.find(d => d.id === editorState.deckId);
+  if (!deck) return;
+  const card = deck.cards.find(c => c.id === cardId);
+  if (!card) return;
+
+  editorState.cardId = cardId;
+  document.getElementById('card-form-title').textContent = 'Editando Tarjeta';
+  document.getElementById('btn-delete-card').style.display = 'inline-block';
+
+  document.getElementById('edit-card-type').value = card.type || 'fc';
+  toggleEditCardType();
+
+  document.getElementById('edit-card-q').value = card.q || '';
+  if (card.type === 'mc') {
+    const getOpt = (ltr) => (card.options || []).find(o => o.letter === ltr)?.text || '';
+    document.getElementById('edit-opt-a').value = getOpt('a');
+    document.getElementById('edit-opt-b').value = getOpt('b');
+    document.getElementById('edit-opt-c').value = getOpt('c');
+    document.getElementById('edit-opt-d').value = getOpt('d');
+    document.getElementById('edit-card-ans-mc').value = (card.ans || 'a').toLowerCase();
+    document.getElementById('edit-card-exp').value = card.exp || '';
+  } else {
+    document.getElementById('edit-card-ans-fc').value = card.ans || '';
+  }
+
+  document.getElementById('edit-card-srs').value = 'keep';
+  const form = document.getElementById('card-edit-form');
+  form.style.display = 'block';
+  form.scrollIntoView({ behavior: 'smooth' });
+}
+
+function openNewCardForm() {
+  editorState.cardId = null;
+  document.getElementById('card-form-title').textContent = 'Nueva Tarjeta';
+  document.getElementById('btn-delete-card').style.display = 'none';
+
+  document.getElementById('edit-card-type').value = 'fc';
+  toggleEditCardType();
+
+  document.getElementById('edit-card-q').value = '';
+  document.getElementById('edit-card-ans-fc').value = '';
+  document.getElementById('edit-opt-a').value = '';
+  document.getElementById('edit-opt-b').value = '';
+  document.getElementById('edit-opt-c').value = '';
+  document.getElementById('edit-opt-d').value = '';
+  document.getElementById('edit-card-ans-mc').value = 'a';
+  document.getElementById('edit-card-exp').value = '';
+  document.getElementById('edit-card-srs').value = 'reset';
+
+  const form = document.getElementById('card-edit-form');
+  form.style.display = 'block';
+  form.scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelCardEdit() {
+  editorState.cardId = null;
+  document.getElementById('card-edit-form').style.display = 'none';
+}
+
+async function saveEditedCard() {
+  const deck = state.decks.find(d => d.id === editorState.deckId);
+  if (!deck) return;
+
+  const type = document.getElementById('edit-card-type').value;
+  const q = document.getElementById('edit-card-q').value.trim();
+  if (!q) { alert('La pregunta no puede estar vacía.'); return; }
+
+  let ans = '', exp = '', options = [];
+  if (type === 'mc') {
+    ['a', 'b', 'c', 'd'].forEach(ltr => {
+      const txt = document.getElementById('edit-opt-' + ltr).value.trim();
+      if (txt) options.push({ letter: ltr, text: txt });
+    });
+    if (options.length < 2) { alert('Ingresá al menos 2 opciones (a y b).'); return; }
+    ans = document.getElementById('edit-card-ans-mc').value;
+    if (!options.some(o => o.letter === ans)) {
+      alert(`La opción correcta "${ans}" está vacía.`);
+      return;
+    }
+    exp = document.getElementById('edit-card-exp').value.trim();
+  } else {
+    ans = document.getElementById('edit-card-ans-fc').value.trim();
+    if (!ans) { alert('La respuesta no puede estar vacía.'); return; }
+  }
+
+  const srsChoice = document.getElementById('edit-card-srs').value;
+  let card = editorState.cardId ? deck.cards.find(c => c.id === editorState.cardId) : null;
+
+  if (!card) {
+    card = {
+      id: 'c_' + Math.random().toString(36).slice(2, 9),
+      type, q, options, ans, exp,
+      nextDue: 0, interval: 0, lapses: 0
+    };
+    deck.cards.push(card);
+  } else {
+    card.type = type;
+    card.q = q;
+    card.options = options;
+    card.ans = ans;
+    card.exp = exp;
+  }
+
+  if (srsChoice === 'hard') {
+    card.nextDue = 0;
+    card.interval = 0;
+    card.lapses = Math.max(1, card.lapses || 1);
+  } else if (srsChoice === 'reset') {
+    card.nextDue = 0;
+    card.interval = 0;
+    card.lapses = 0;
+  } else if (srsChoice === 'mastered') {
+    card.interval = Math.max(3, card.interval || 3);
+    card.nextDue = Date.now() + card.interval * 86400000;
+  }
+
+  cancelCardEdit();
+  await saveState();
+  renderAll();
+  showToast('Tarjeta guardada');
+}
+
+async function deleteEditedCard() {
+  const deck = state.decks.find(d => d.id === editorState.deckId);
+  if (!deck || !editorState.cardId) return;
+  if (!confirm('¿Eliminar esta tarjeta del mazo?')) return;
+
+  deck.cards = deck.cards.filter(c => c.id !== editorState.cardId);
+  cancelCardEdit();
+  await saveState();
+  renderAll();
+  showToast('Tarjeta eliminada');
+}
+
+// --- 8. CHECK-IN Y HÁBITOS ---
 function toggleSleepBonus() {
   const checked = document.getElementById('chk-sleep6').checked;
   document.getElementById('row-sleep75').style.display = checked ? 'flex' : 'none';
@@ -1237,9 +1740,9 @@ async function deleteCustomHabit(id) {
   renderAll();
 }
 
-// --- 8. POMODORO, CRONÓMETRO LIBRE Y JEFE SEMANAL ---
+// --- 9. POMODORO, CRONÓMETRO LIBRE Y JEFE SEMANAL ---
 let timer = {
-  type: 'pomodoro', // 'pomodoro' | 'stopwatch'
+  type: 'pomodoro',
   running: false,
   paused: false,
   phase: 'focus',
@@ -1512,7 +2015,7 @@ function finishSession(msg) {
   renderAll();
 }
 
-// --- 9. MOTOR DE TARJETAS, SRS Y COMBATE CONTRA JEFE ---
+// --- 10. MOTOR DE TARJETAS, SRS Y COMBATE CONTRA JEFE ---
 let sessionDeck = null, cardQueue = [], currentCard = null;
 
 function setupCardQueue(deckId) {
@@ -1668,7 +2171,7 @@ async function registerCardXP(isCorrect) {
   renderAll();
 }
 
-// --- 10. PARSER E IMPORTADOR CON SOPORTE MULTILÍNEA PARA LATEX ---
+// --- 11. PARSER E IMPORTADOR CON SOPORTE MULTILÍNEA PARA LATEX ---
 let parsedCardsBuffer = [];
 
 function parseBlocks(raw) {
@@ -1760,12 +2263,13 @@ async function commitImport() {
 
 async function deleteDeck(id) {
   if (!confirm('¿Eliminar este mazo?')) return;
+  if (editorState.deckId === id) closeDeckEditor();
   state.decks = state.decks.filter(d => d.id !== id);
   await saveState();
   renderAll();
 }
 
-// --- 11. BACKUP Y RESTAURACIÓN ---
+// --- 12. BACKUP Y RESTAURACIÓN ---
 async function exportBackup() {
   state.lastBackup = Date.now();
   await saveState();
