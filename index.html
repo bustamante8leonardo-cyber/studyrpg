@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
-  <title>StudyRPG v3.2.1</title>
+  <title>StudyRPG v3.3</title>
 
   <!-- KaTeX para renderizado rápido de ecuaciones LaTeX -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
@@ -144,7 +144,7 @@
       transition: transform 0.1s;
     }
     button:active { transform: scale(0.98); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     button.primary { background: var(--primary-dark); color: #fff; width: 100%; }
     button.success { background: #15803d; color: #fff; }
     button.warning { background: #b45309; color: #fff; }
@@ -283,6 +283,56 @@
     }
     .mc-option.correct { background: #15803d !important; }
     .mc-option.wrong { background: #b91c1c !important; }
+    /* Lector E-Reader de Pergaminos */
+    .scroll-page-box {
+      min-height: 300px;
+      background: var(--bg);
+      border: 1px solid var(--surface-2);
+      border-radius: 12px;
+      padding: 18px 16px;
+      margin-bottom: 12px;
+      font-size: 1.02rem;
+      line-height: 1.65;
+      color: var(--text);
+      user-select: text;
+      overflow-x: auto;
+    }
+    .scroll-page-box h2 { font-size: 1.25rem; color: var(--primary); margin: 0 0 10px 0; }
+    .scroll-page-box h3 { font-size: 1.1rem; color: var(--primary); margin: 12px 0 8px 0; }
+    .scroll-page-box h4 { font-size: 1rem; color: var(--text); margin: 10px 0 6px 0; }
+    .scroll-page-box .scroll-p { margin: 0 0 10px 0; color: var(--text); }
+    .scroll-page-box .scroll-li { margin: 0 0 6px 10px; color: var(--text); }
+    .rating-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .rating-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 8px;
+      min-height: 62px;
+      font-size: 0.92rem;
+      background: var(--bg);
+      border: 2px solid var(--surface-2);
+    }
+    .rating-btn small { font-size: 0.72rem; font-weight: 500; color: var(--muted); margin-top: 2px; }
+    .rating-btn.selected { border-color: var(--primary); background: rgba(56, 189, 248, 0.14); }
+    .scroll-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .rate-0 { background: rgba(148, 163, 184, 0.2); color: var(--muted); }
+    .rate-1 { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .rate-2 { background: rgba(249, 115, 22, 0.22); color: #fdba74; }
+    .rate-3 { background: rgba(234, 179, 8, 0.2); color: #fde047; }
+    .rate-4 { background: rgba(34, 197, 94, 0.2); color: #86efac; }
     .stat-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -358,7 +408,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       gap: 4px;
       color: var(--muted);
       padding: 4px;
@@ -519,14 +569,20 @@
         </div>
 
         <label style="font-size:0.8rem; color:var(--muted);">Modo de estudio</label>
-        <select id="inp-mode" onchange="toggleDeckSelect()">
+        <select id="inp-mode" onchange="toggleStudySelectors()">
           <option value="external">Enfoque Externo (libros / apuntes)</option>
+          <option value="scroll">Leer Pergamino (e-reader integrado)</option>
           <option value="active">Repaso Activo (tarjetas simultáneas)</option>
         </select>
 
         <div id="deck-select-wrap" style="display:none;">
           <label style="font-size:0.8rem; color:var(--muted);">Mazo a repasar</label>
           <select id="inp-deck"></select>
+        </div>
+
+        <div id="scroll-select-wrap" style="display:none;">
+          <label style="font-size:0.8rem; color:var(--muted);">Pergamino a leer</label>
+          <select id="inp-scroll"></select>
         </div>
 
         <button class="primary" onclick="startSession()">Iniciar Sesión</button>
@@ -555,7 +611,7 @@
         </div>
       </div>
 
-      <div id="view-active">
+      <div id="view-active" style="display:none;">
         <div class="timer-compact" id="normal-active-bar">
           <span id="act-phase" style="font-size:0.85rem;">REPASO</span>
           <span id="act-clock" style="font-size:1.25rem; color:var(--primary); font-variant-numeric:tabular-nums;">20:00</span>
@@ -604,101 +660,190 @@
           </div>
         </div>
       </div>
+
+      <!-- MODO LECTURA DE PERGAMINO CON TEMPORIZADOR -->
+      <div id="view-scroll" style="display:none;">
+        <div class="timer-compact">
+          <span id="scr-phase" style="font-size:0.85rem;">LECTURA</span>
+          <span id="scr-clock" style="font-size:1.25rem; color:var(--primary); font-variant-numeric:tabular-nums;">25:00</span>
+          <div style="display:flex; gap:6px;">
+            <button class="chip" id="btn-pause-scr" style="padding:4px 10px;" onclick="togglePause()">Pausar</button>
+            <button class="chip danger" id="btn-end-scr" style="padding:4px 10px;" onclick="handleEndAction()">Salir</button>
+          </div>
+        </div>
+        <div id="study-reader-mount"></div>
+      </div>
+    </div>
+
+    <!-- PANEL DE CALIFICACIÓN DE LECTURA (TRAS CERRAR PERGAMINO) -->
+    <div class="card" id="scroll-rating-card" style="display:none; border-color: var(--primary);">
+      <h3 style="color:var(--primary);">📜 Cierre de Lectura</h3>
+      <p id="rating-summary-text">Avance registrado: 0%</p>
+      <p style="font-size:0.85rem; margin-bottom:6px;">¿Cómo fue tu concentración y comprensión en esta lectura?</p>
+
+      <div class="rating-grid">
+        <button class="rating-btn" data-val="1" onclick="selectScrollRating(1)">
+          <span>🔴 1 · Disperso</span>
+          <small>Repaso urgente</small>
+        </button>
+        <button class="rating-btn" data-val="2" onclick="selectScrollRating(2)">
+          <span>🟠 2 · Difuso</span>
+          <small>Repasar pronto</small>
+        </button>
+        <button class="rating-btn" data-val="3" onclick="selectScrollRating(3)">
+          <span>🟡 3 · Claro</span>
+          <small>Repaso normal</small>
+        </button>
+        <button class="rating-btn" data-val="4" onclick="selectScrollRating(4)">
+          <span>🟢 4 · Dominado</span>
+          <small>Concepto fijado</small>
+        </button>
+      </div>
+
+      <div class="row" style="margin-top:10px;">
+        <button class="success" onclick="saveScrollRating(false)">Guardar avance</button>
+        <button class="primary" id="btn-save-and-practice" style="display:none;" onclick="saveScrollRating(true)">Guardar y practicar Mazo</button>
+      </div>
     </div>
   </section>
 
-  <!-- TAB 3: MAZOS -->
-  <section id="tab-mazos" class="tab-view">
-    <!-- EDITOR DE MAZO Y TARJETAS -->
-    <div class="card" id="deck-editor-card" style="display:none; border-color: var(--primary);">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h3 style="margin:0; color:var(--primary);">✏️ Editar Mazo</h3>
-        <button class="chip" style="flex:0;" onclick="closeDeckEditor()">Cerrar</button>
-      </div>
+  <!-- TAB 3: BIBLIOTECA (PERGAMINOS + MAZOS) -->
+  <section id="tab-biblioteca" class="tab-view">
+    <div class="row" style="margin-bottom:12px;">
+      <button class="chip selected" id="subtab-pergaminos" onclick="switchBibSubtab('pergaminos')">📜 Pergaminos</button>
+      <button class="chip" id="subtab-mazos" onclick="switchBibSubtab('mazos')">🃏 Mazos</button>
+    </div>
 
-      <label style="font-size:0.8rem; color:var(--muted);">Nombre del mazo</label>
-      <div class="row" style="margin-bottom:10px;">
-        <input type="text" id="edit-deck-name" style="margin-bottom:0; flex:3;" />
-        <button class="chip success" style="flex:1;" onclick="saveDeckName()">Guardar</button>
-      </div>
+    <!-- SUBPESTAÑA: PERGAMINOS -->
+    <div id="bib-pergaminos">
+      <!-- Lector libre dentro de Biblioteca -->
+      <div id="bib-reader-mount" style="display:none;"></div>
 
-      <!-- Formulario de edición / creación de tarjeta -->
-      <div id="card-edit-form" style="display:none; background:var(--bg); padding:12px; border-radius:12px; border:1px solid var(--surface-2); margin-bottom:12px;">
-        <strong id="card-form-title" style="display:block; margin-bottom:8px; color:var(--primary);">Editando Tarjeta</strong>
-
-        <label style="font-size:0.8rem; color:var(--muted);">Tipo de tarjeta</label>
-        <select id="edit-card-type" onchange="toggleEditCardType()">
-          <option value="fc">Flashcard (Pregunta / Respuesta)</option>
-          <option value="mc">Opción Múltiple (a, b, c, d)</option>
-        </select>
-
-        <label style="font-size:0.8rem; color:var(--muted);">Pregunta (P:)</label>
-        <textarea id="edit-card-q" style="min-height:80px;"></textarea>
-
-        <div id="edit-fc-fields">
-          <label style="font-size:0.8rem; color:var(--muted);">Respuesta (R:)</label>
-          <textarea id="edit-card-ans-fc" style="min-height:80px;"></textarea>
+      <!-- Formulario crear / editar Pergamino -->
+      <div class="card" id="scroll-editor-card" style="display:none; border-color: var(--primary);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 id="scroll-form-title" style="margin:0; color:var(--primary);">Nuevo Pergamino</h3>
+          <button class="chip" style="flex:0;" onclick="closeScrollEditor()">Cerrar</button>
         </div>
+        <label style="font-size:0.8rem; color:var(--muted);">Título del pergamino</label>
+        <input type="text" id="edit-scroll-title" placeholder="Ej: Mecánica Cap. 2 - Tensiones" />
 
-        <div id="edit-mc-fields" style="display:none;">
-          <label style="font-size:0.8rem; color:var(--muted);">Opciones</label>
-          <input type="text" id="edit-opt-a" placeholder="Opción a)" />
-          <input type="text" id="edit-opt-b" placeholder="Opción b)" />
-          <input type="text" id="edit-opt-c" placeholder="Opción c) (opcional)" />
-          <input type="text" id="edit-opt-d" placeholder="Opción d) (opcional)" />
+        <label style="font-size:0.8rem; color:var(--muted);">Mazo vinculado (opcional)</label>
+        <select id="edit-scroll-deck"></select>
 
-          <label style="font-size:0.8rem; color:var(--muted);">Letra correcta (R:)</label>
-          <select id="edit-card-ans-mc">
-            <option value="a">a</option>
-            <option value="b">b</option>
-            <option value="c">c</option>
-            <option value="d">d</option>
-          </select>
-
-          <label style="font-size:0.8rem; color:var(--muted);">Explicación opcional (E:)</label>
-          <textarea id="edit-card-exp" style="min-height:65px;"></textarea>
-        </div>
-
-        <label style="font-size:0.8rem; color:var(--muted);">Control de progreso de esta pregunta</label>
-        <select id="edit-card-srs">
-          <option value="keep">Mantener progreso actual (aciertos/fallos)</option>
-          <option value="hard">Marcar como difícil (repasar hoy)</option>
-          <option value="reset">Reiniciar como nueva (sin historial)</option>
-          <option value="mastered">Marcar como acertada / dominada</option>
-        </select>
+        <label style="font-size:0.8rem; color:var(--muted);">Contenido (soporta ## títulos, **negrita**, listas -, $...$, $$...$$ y --- para salto de página)</label>
+        <textarea id="edit-scroll-content" style="min-height:190px;" placeholder="# TÍTULO: Mecánica Cap. 2&#10;&#10;## Tensor de Tensiones&#10;El estado tensional en un punto queda definido por el tensor simétrico $\sigma_{ij}$:&#10;$$\sigma_{ij} = \sigma_{ji}$$&#10;&#10;---&#10;&#10;## Ecuaciones de Equilibrio&#10;- Equilibrio de fuerzas internas y de volumen."></textarea>
 
         <div class="row">
-          <button class="success" onclick="saveEditedCard()">Guardar tarjeta</button>
-          <button onclick="cancelCardEdit()">Cancelar</button>
-          <button class="danger" id="btn-delete-card" style="flex:0;" onclick="deleteEditedCard()">Borrar</button>
+          <button class="success" onclick="saveScroll()">Guardar Pergamino</button>
+          <button onclick="closeScrollEditor()">Cancelar</button>
         </div>
       </div>
 
-      <div class="row" style="margin-bottom:10px;">
-        <button class="chip selected" id="flt-all" onclick="setEditorFilter('all')">Todas</button>
-        <button class="chip" id="flt-hard" onclick="setEditorFilter('hard')">Difíciles</button>
-        <button class="chip" id="flt-new" onclick="setEditorFilter('new')">Nuevas</button>
+      <div id="bib-scrolls-main">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3 style="margin:0;">Mis Pergaminos</h3>
+            <button class="chip primary" style="flex:0; width:auto;" onclick="openScrollEditor(null)">+ Nuevo</button>
+          </div>
+          <p style="font-size:0.82rem;">Ordenados por prioridad de repaso (los de nota más baja o más antiguos primero).</p>
+          <div id="scrolls-list"></div>
+        </div>
       </div>
-
-      <button class="primary" style="margin-bottom:10px;" onclick="openNewCardForm()">+ Agregar tarjeta al mazo</button>
-      <div id="edit-cards-list"></div>
     </div>
 
-    <div class="card">
-      <h3>Mis Mazos</h3>
-      <div id="decks-list"></div>
-    </div>
+    <!-- SUBPESTAÑA: MAZOS -->
+    <div id="bib-mazos" style="display:none;">
+      <!-- EDITOR DE MAZO Y TARJETAS -->
+      <div class="card" id="deck-editor-card" style="display:none; border-color: var(--primary);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="margin:0; color:var(--primary);">✏️ Editar Mazo</h3>
+          <button class="chip" style="flex:0;" onclick="closeDeckEditor()">Cerrar</button>
+        </div>
 
-    <div class="card">
-      <h3>Importar Preguntas</h3>
-      <p>Pegá bloques separados por una línea en blanco usando <code>P:</code>, <code>R:</code> y opcionalmente <code>a) b) c) d)</code> y <code>E:</code>. Soporta ecuaciones LaTeX con <code>$...$</code> y <code>$$...$$</code>.</p>
-      <input type="text" id="imp-deck-name" placeholder="Nombre del mazo (ej: Mecánica del Continuo)" />
-      <textarea id="imp-text" style="min-height:140px;" placeholder="# MAZO: Mecánica del Continuo&#10;&#10;P: ¿Qué condición garantiza el equilibrio local de momentos?&#10;a) $\sigma_{ij} = -\sigma_{ji}$&#10;b) $\sigma_{ij} = \sigma_{ji}$&#10;c) $\delta_{ij} = 0$&#10;R: b&#10;E: La simetría del tensor de tensiones ($\sigma_{ij} = \sigma_{ji}$) anula el término rotacional interno."></textarea>
-      <div class="row">
-        <button onclick="previewImport()">Validar formato</button>
-        <button class="primary" id="btn-do-import" style="display:none;" onclick="commitImport()">Importar válidas</button>
+        <label style="font-size:0.8rem; color:var(--muted);">Nombre del mazo</label>
+        <div class="row" style="margin-bottom:10px;">
+          <input type="text" id="edit-deck-name" style="margin-bottom:0; flex:3;" />
+          <button class="chip success" style="flex:1;" onclick="saveDeckName()">Guardar</button>
+        </div>
+
+        <div id="card-edit-form" style="display:none; background:var(--bg); padding:12px; border-radius:12px; border:1px solid var(--surface-2); margin-bottom:12px;">
+          <strong id="card-form-title" style="display:block; margin-bottom:8px; color:var(--primary);">Editando Tarjeta</strong>
+
+          <label style="font-size:0.8rem; color:var(--muted);">Tipo de tarjeta</label>
+          <select id="edit-card-type" onchange="toggleEditCardType()">
+            <option value="fc">Flashcard (Pregunta / Respuesta)</option>
+            <option value="mc">Opción Múltiple (a, b, c, d)</option>
+          </select>
+
+          <label style="font-size:0.8rem; color:var(--muted);">Pregunta (P:)</label>
+          <textarea id="edit-card-q" style="min-height:80px;"></textarea>
+
+          <div id="edit-fc-fields">
+            <label style="font-size:0.8rem; color:var(--muted);">Respuesta (R:)</label>
+            <textarea id="edit-card-ans-fc" style="min-height:80px;"></textarea>
+          </div>
+
+          <div id="edit-mc-fields" style="display:none;">
+            <label style="font-size:0.8rem; color:var(--muted);">Opciones</label>
+            <input type="text" id="edit-opt-a" placeholder="Opción a)" />
+            <input type="text" id="edit-opt-b" placeholder="Opción b)" />
+            <input type="text" id="edit-opt-c" placeholder="Opción c) (opcional)" />
+            <input type="text" id="edit-opt-d" placeholder="Opción d) (opcional)" />
+
+            <label style="font-size:0.8rem; color:var(--muted);">Letra correcta (R:)</label>
+            <select id="edit-card-ans-mc">
+              <option value="a">a</option>
+              <option value="b">b</option>
+              <option value="c">c</option>
+              <option value="d">d</option>
+            </select>
+
+            <label style="font-size:0.8rem; color:var(--muted);">Explicación opcional (E:)</label>
+            <textarea id="edit-card-exp" style="min-height:65px;"></textarea>
+          </div>
+
+          <label style="font-size:0.8rem; color:var(--muted);">Control de progreso de esta pregunta</label>
+          <select id="edit-card-srs">
+            <option value="keep">Mantener progreso actual (aciertos/fallos)</option>
+            <option value="hard">Marcar como difícil (repasar hoy)</option>
+            <option value="reset">Reiniciar como nueva (sin historial)</option>
+            <option value="mastered">Marcar como acertada / dominada</option>
+          </select>
+
+          <div class="row">
+            <button class="success" onclick="saveEditedCard()">Guardar tarjeta</button>
+            <button onclick="cancelCardEdit()">Cancelar</button>
+            <button class="danger" id="btn-delete-card" style="flex:0;" onclick="deleteEditedCard()">Borrar</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-bottom:10px;">
+          <button class="chip selected" id="flt-all" onclick="setEditorFilter('all')">Todas</button>
+          <button class="chip" id="flt-hard" onclick="setEditorFilter('hard')">Difíciles</button>
+          <button class="chip" id="flt-new" onclick="setEditorFilter('new')">Nuevas</button>
+        </div>
+
+        <button class="primary" style="margin-bottom:10px;" onclick="openNewCardForm()">+ Agregar tarjeta al mazo</button>
+        <div id="edit-cards-list"></div>
       </div>
-      <div id="imp-preview" style="margin-top:10px; font-size:0.9rem;"></div>
+
+      <div class="card">
+        <h3>Mis Mazos</h3>
+        <div id="decks-list"></div>
+      </div>
+
+      <div class="card">
+        <h3>Importar Preguntas</h3>
+        <p>Pegá bloques separados por una línea en blanco usando <code>P:</code>, <code>R:</code> y opcionalmente <code>a) b) c) d)</code> y <code>E:</code>. Soporta ecuaciones LaTeX con <code>$...$</code> y <code>$$...$$</code>.</p>
+        <input type="text" id="imp-deck-name" placeholder="Nombre del mazo (ej: Mecánica del Continuo)" />
+        <textarea id="imp-text" style="min-height:140px;" placeholder="# MAZO: Mecánica del Continuo&#10;&#10;P: ¿Qué condición garantiza el equilibrio local de momentos?&#10;a) $\sigma_{ij} = -\sigma_{ji}$&#10;b) $\sigma_{ij} = \sigma_{ji}$&#10;c) $\delta_{ij} = 0$&#10;R: b&#10;E: La simetría del tensor de tensiones ($\sigma_{ij} = \sigma_{ji}$) anula el término rotacional interno."></textarea>
+        <div class="row">
+          <button onclick="previewImport()">Validar formato</button>
+          <button class="primary" id="btn-do-import" style="display:none;" onclick="commitImport()">Importar válidas</button>
+        </div>
+        <div id="imp-preview" style="margin-top:10px; font-size:0.9rem;"></div>
+      </div>
     </div>
   </section>
 
@@ -806,20 +951,37 @@
       <input type="file" accept=".json" onchange="importBackup(event)" />
     </div>
 
-    <div class="card" style="border-color: rgba(239, 68, 68, 0.35);">
-      <h3 style="color:#fca5a5;">Reiniciar Avance</h3>
-      <p>Elimina todos tus registros, XP, nivel, atributos y racha para empezar desde cero, <strong>manteniendo intactos tus mazos</strong>.</p>
-      <button class="danger" style="width:100%;" onclick="resetProgress()">Reiniciar avance (conservar mazos)</button>
+    <!-- MEDIDOR DE ALMACENAMIENTO -->
+    <div class="card">
+      <h3>Almacenamiento del Dispositivo</h3>
+      <div class="stat-grid" style="margin-bottom:8px;">
+        <div class="stat-box">
+          <div style="font-size:0.78rem; color:var(--muted);">Tus datos (Mazos + Pergaminos)</div>
+          <strong style="font-size:1.1rem;" id="storage-data-size">Calculando...</strong>
+        </div>
+        <div class="stat-box">
+          <div style="font-size:0.78rem; color:var(--muted);">App + Caché / Disponible</div>
+          <strong style="font-size:1.1rem;" id="storage-quota-size">Calculando...</strong>
+        </div>
+      </div>
+      <div class="xp-bar-bg" style="height:8px;"><div id="storage-bar" class="xp-bar-fill"></div></div>
+      <p id="storage-detail" style="font-size:0.78rem; margin:4px 0 0 0;"></p>
     </div>
 
-    <div class="version-footer">StudyRPG · Versión 3.2.1</div>
+    <div class="card" style="border-color: rgba(239, 68, 68, 0.35);">
+      <h3 style="color:#fca5a5;">Reiniciar Avance</h3>
+      <p>Elimina todos tus registros, XP, nivel, atributos y racha para empezar desde cero, <strong>manteniendo intactos tus mazos y pergaminos</strong>.</p>
+      <button class="danger" style="width:100%;" onclick="resetProgress()">Reiniciar avance (conservar Biblioteca)</button>
+    </div>
+
+    <div class="version-footer">StudyRPG · Versión 3.3 (Biblioteca y Pergaminos)</div>
   </section>
 </main>
 
 <nav>
   <button class="active" data-tab="hoy" onclick="switchTab('hoy')"><span class="icon">🏠</span>Hoy</button>
   <button data-tab="estudiar" onclick="switchTab('estudiar')"><span class="icon">⏱</span>Estudiar</button>
-  <button data-tab="mazos" onclick="switchTab('mazos')"><span class="icon">🃏</span>Mazos</button>
+  <button data-tab="biblioteca" onclick="switchTab('biblioteca')"><span class="icon">📚</span>Biblioteca</button>
   <button data-tab="heroe" onclick="switchTab('heroe')"><span class="icon">🧙</span>Héroe</button>
   <button data-tab="mas" onclick="switchTab('mas')"><span class="icon">⚙</span>Más</button>
 </nav>
@@ -858,7 +1020,7 @@ async function dbSet(key, val) {
   });
 }
 
-// --- 2. UTILIDADES DE TEXTO Y RENDER LATEX ---
+// --- 2. UTILIDADES DE TEXTO, MARKDOWN Y RENDER LATEX ---
 function escapeHtml(str) {
   return String(str || '')
     .replace(/&/g, '&amp;')
@@ -866,17 +1028,10 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;');
 }
 
-function setMathContent(el, rawText) {
-  if (!el) return;
-  const wrapper = document.createElement('div');
-  wrapper.className = 'math-content';
-  wrapper.innerHTML = escapeHtml(rawText).replace(/\n/g, '<br>');
-  el.innerHTML = '';
-  el.appendChild(wrapper);
-
+function runKatex(el) {
   if (typeof renderMathInElement === 'function') {
     try {
-      renderMathInElement(wrapper, {
+      renderMathInElement(el, {
         delimiters: [
           { left: '$$', right: '$$', display: true },
           { left: '$', right: '$', display: false },
@@ -887,6 +1042,50 @@ function setMathContent(el, rawText) {
       });
     } catch (e) {}
   }
+}
+
+function setMathContent(el, rawText) {
+  if (!el) return;
+  const wrapper = document.createElement('div');
+  wrapper.className = 'math-content';
+  wrapper.innerHTML = escapeHtml(rawText).replace(/\n/g, '<br>');
+  el.innerHTML = '';
+  el.appendChild(wrapper);
+  runKatex(wrapper);
+}
+
+function formatScrollMarkdown(rawText) {
+  const mathTokens = [];
+  // Proteger bloques $$...$$ y fórmulas $...$ para no alterar asteriscos de LaTeX
+  let safe = String(rawText || '').replace(/\$\$[\s\S]*?\$\$|\$[^$\n]+\$/g, (m) => {
+    const idx = mathTokens.push(m) - 1;
+    return `@@MATH_${idx}@@`;
+  });
+
+  const lines = safe.split('\n');
+  let html = '';
+  for (let line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+
+    let escaped = escapeHtml(trimmed)
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
+
+    if (escaped.startsWith('### ')) {
+      html += `<h4>${escaped.slice(4)}</h4>`;
+    } else if (escaped.startsWith('## ')) {
+      html += `<h3>${escaped.slice(3)}</h3>`;
+    } else if (escaped.startsWith('# ')) {
+      html += `<h2>${escaped.slice(2)}</h2>`;
+    } else if (/^[-•*]\s+/.test(escaped)) {
+      html += `<div class="scroll-li">• ${escaped.replace(/^[-•*]\s+/, '')}</div>`;
+    } else {
+      html += `<div class="scroll-p">${escaped}</div>`;
+    }
+  }
+
+  return html.replace(/@@MATH_(\d+)@@/g, (_, idx) => escapeHtml(mathTokens[Number(idx)]));
 }
 
 // --- 3. UTILIDADES DE FECHA Y ESTADO ---
@@ -903,9 +1102,20 @@ const getWeekKey = () => {
   return d.toISOString().slice(0, 10);
 };
 
+function formatDaysAgo(isoDate) {
+  if (!isoDate) return 'Nunca leído';
+  const today = new Date(dateKey(0) + 'T12:00:00');
+  const prev = new Date(isoDate + 'T12:00:00');
+  const diff = Math.round((today - prev) / 86400000);
+  if (diff <= 0) return 'Hoy';
+  if (diff === 1) return 'Ayer';
+  return `Hace ${diff} días`;
+}
+
 let state = {
   xp: { total: 0, INT: 0, VIT: 0, DIS: 0, SAB: 0 },
   decks: [],
+  scrolls: [],
   events: [],
   history: {},
   customHabits: [],
@@ -959,6 +1169,7 @@ async function initApp() {
     state = {
       ...state,
       ...saved,
+      scrolls: saved.scrolls || [],
       history: saved.history || {},
       streak: { ...state.streak, ...(saved.streak || {}) },
       debuffs: { ...state.debuffs, ...(saved.debuffs || {}) },
@@ -1094,7 +1305,7 @@ async function deleteEvent(idx) {
 }
 
 async function resetProgress() {
-  if (!confirm('¿Reiniciar todo tu avance (XP, nivel, racha e historial)? Tus mazos cargados se mantendrán intactos.')) return;
+  if (!confirm('¿Reiniciar todo tu avance (XP, nivel, racha e historial)? Tus mazos y pergaminos se mantendrán intactos.')) return;
 
   const today = dateKey(0);
   const wk = getWeekKey();
@@ -1112,13 +1323,14 @@ async function resetProgress() {
     missions: generateDailyMissions(today), claimedMissions: []
   };
 
-  // Mantener todos los mazos y tarjetas, reiniciando solo sus contadores de repaso
   state.decks.forEach(d => {
     d.cards.forEach(c => {
-      c.nextDue = 0;
-      c.interval = 0;
-      c.lapses = 0;
+      c.nextDue = 0; c.interval = 0; c.lapses = 0;
     });
+  });
+
+  state.scrolls.forEach(s => {
+    s.currentPage = 0; s.progress = 0; s.lastRating = 0; s.lastRead = null; s.readCount = 0;
   });
 
   ['chk-sleep6', 'chk-sleep75', 'chk-train', 'chk-phone5', 'chk-phone3'].forEach(id => {
@@ -1131,7 +1343,7 @@ async function resetProgress() {
   applyTheme('default');
   await saveState();
   renderAll();
-  showToast('Avance reiniciado. Tus mazos siguen intactos.');
+  showToast('Avance reiniciado. Tu Biblioteca sigue intacta.');
 }
 
 function evaluateMinimumDay() {
@@ -1196,13 +1408,21 @@ async function selectTheme(themeId) {
   renderAll();
 }
 
-// --- 6. NAVEGACIÓN Y RENDER ---
+// --- 6. NAVEGACIÓN, MEDIDOR DE ESPACIO Y RENDER ---
 function switchTab(tabName) {
   document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
   document.getElementById('tab-' + tabName).classList.add('active');
   document.querySelector(`nav button[data-tab="${tabName}"]`).classList.add('active');
   renderAll();
+  if (tabName === 'mas') updateStorageMeter();
+}
+
+function switchBibSubtab(sub) {
+  document.getElementById('subtab-pergaminos').classList.toggle('selected', sub === 'pergaminos');
+  document.getElementById('subtab-mazos').classList.toggle('selected', sub === 'mazos');
+  document.getElementById('bib-pergaminos').style.display = sub === 'pergaminos' ? 'block' : 'none';
+  document.getElementById('bib-mazos').style.display = sub === 'mazos' ? 'block' : 'none';
 }
 
 function showToast(msg) {
@@ -1211,6 +1431,38 @@ function showToast(msg) {
   el.style.display = 'block';
   clearTimeout(el._t);
   el._t = setTimeout(() => el.style.display = 'none', 3000);
+}
+
+function formatBytes(bytes) {
+  if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+  if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1073741824) return `${(bytes / 1048576).toFixed(2)} MB`;
+  return `${(bytes / 1073741824).toFixed(2)} GB`;
+}
+
+async function updateStorageMeter() {
+  const dataBytes = new Blob([JSON.stringify(state)]).size;
+  const decksBytes = new Blob([JSON.stringify(state.decks || [])]).size;
+  const scrollsBytes = new Blob([JSON.stringify(state.scrolls || [])]).size;
+  document.getElementById('storage-data-size').textContent = formatBytes(dataBytes);
+
+  const detailEl = document.getElementById('storage-detail');
+  detailEl.textContent = `Mazos: ${formatBytes(decksBytes)} · Pergaminos: ${formatBytes(scrollsBytes)}`;
+
+  if (navigator.storage && navigator.storage.estimate) {
+    try {
+      const est = await navigator.storage.estimate();
+      const usage = est.usage || 0;
+      const quota = est.quota || 0;
+      const pct = quota > 0 ? Math.min(100, (usage / quota) * 100) : 0;
+      document.getElementById('storage-quota-size').textContent = `${formatBytes(usage)} / ${formatBytes(quota)}`;
+      document.getElementById('storage-bar').style.width = `${Math.max(1, pct)}%`;
+    } catch (e) {
+      document.getElementById('storage-quota-size').textContent = 'No disponible';
+    }
+  } else {
+    document.getElementById('storage-quota-size').textContent = 'No soportado';
+  }
 }
 
 function renderWeekTracker() {
@@ -1251,6 +1503,59 @@ function renderWeekTracker() {
     </div>`;
   }
   container.innerHTML = html;
+}
+
+const RATING_META = {
+  0: { label: '⚪ Sin leer', cls: 'rate-0', prio: 2 },
+  1: { label: '🔴 Disperso · Repaso urgente', cls: 'rate-1', prio: 0 },
+  2: { label: '🟠 Difuso · Repasar pronto', cls: 'rate-2', prio: 1 },
+  3: { label: '🟡 Claro · Repaso normal', cls: 'rate-3', prio: 3 },
+  4: { label: '🟢 Dominado · Fijado', cls: 'rate-4', prio: 4 }
+};
+
+function renderScrollsList() {
+  const listEl = document.getElementById('scrolls-list');
+  const scrollSelect = document.getElementById('inp-scroll');
+
+  if (state.scrolls.length === 0) {
+    listEl.innerHTML = '<p>Todavía no creaste ningún pergamino. Tocá <strong>+ Nuevo</strong> para cargar un resumen de capítulo.</p>';
+    scrollSelect.innerHTML = '<option value="">Sin pergaminos disponibles</option>';
+    return;
+  }
+
+  const sorted = [...state.scrolls].sort((a, b) => {
+    const pa = RATING_META[a.lastRating || 0].prio;
+    const pb = RATING_META[b.lastRating || 0].prio;
+    if (pa !== pb) return pa - pb;
+    return (a.lastRead || '').localeCompare(b.lastRead || '');
+  });
+
+  listEl.innerHTML = sorted.map(s => {
+    const meta = RATING_META[s.lastRating || 0];
+    const pct = s.progress || 0;
+    const linkedDeck = s.linkedDeckId ? state.decks.find(d => d.id === s.linkedDeckId) : null;
+    return `<div class="stat-box" style="margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+        <div style="min-width:0;">
+          <strong>${escapeHtml(s.title)}</strong>
+          <div style="margin:4px 0;"><span class="scroll-tag ${meta.cls}">${meta.label}</span></div>
+          <div style="font-size:0.78rem; color:var(--muted);">
+            Última lectura: ${formatDaysAgo(s.lastRead)} · ${pct}% leído${linkedDeck ? ` · 🃏 ${escapeHtml(linkedDeck.name)}` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="xp-bar-bg" style="height:7px; margin:8px 0;"><div class="xp-bar-fill" style="width:${pct}%;"></div></div>
+      <div class="row">
+        <button class="chip primary" style="width:auto;" onclick="openFreeScrollReader('${s.id}')">${pct > 0 && pct < 100 ? 'Continuar' : 'Leer'}</button>
+        <button class="chip" onclick="openScrollEditor('${s.id}')">Editar</button>
+        <button class="chip danger" style="flex:0;" onclick="deleteScroll('${s.id}')">Borrar</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  scrollSelect.innerHTML = sorted.map(s =>
+    `<option value="${s.id}">${escapeHtml(s.title)} (${s.progress || 0}%)</option>`
+  ).join('');
 }
 
 function renderAll() {
@@ -1374,7 +1679,6 @@ function renderAll() {
     </button>`;
   }).join('');
 
-  // Historial limitado a 15 ingresos
   const evList = document.getElementById('events-list');
   evList.innerHTML = state.events.length === 0
     ? 'Sin actividad registrada aún.'
@@ -1388,7 +1692,8 @@ function renderAll() {
       </div>`
     ).join('');
 
-  // Mazos con botón Editar y Borrar
+  renderScrollsList();
+
   const decksList = document.getElementById('decks-list');
   const deckSelect = document.getElementById('inp-deck');
   if (state.decks.length === 0) {
@@ -1417,12 +1722,11 @@ function renderAll() {
     renderDeckEditorList();
   }
 
-  // Alerta de copia de seguridad en pestaña Más
   const bStatus = document.getElementById('backup-status');
   const bAlert = document.getElementById('backup-alert');
   if (!state.lastBackup) {
     bStatus.textContent = 'Último respaldo: Nunca';
-    bAlert.style.display = (state.xp.total > 100 || state.decks.length > 0) ? 'block' : 'none';
+    bAlert.style.display = (state.xp.total > 100 || state.decks.length > 0 || state.scrolls.length > 0) ? 'block' : 'none';
   } else {
     const days = Math.floor((Date.now() - state.lastBackup) / 86400000);
     bStatus.textContent = `Último respaldo: hace ${days} día(s)`;
@@ -1430,12 +1734,301 @@ function renderAll() {
   }
 }
 
-// --- 7. EDITOR DE MAZOS Y TARJETAS ---
-let editorState = {
-  deckId: null,
-  cardId: null, // null = nueva tarjeta
-  filter: 'all' // 'all' | 'hard' | 'new'
+// --- 7. PERGAMINOS: EDITOR, PAGINADOR E-READER Y CALIFICACIÓN 1-4 ---
+let scrollEditorId = null;
+let reader = {
+  active: false,
+  scrollId: null,
+  pages: [],
+  pageIdx: 0,
+  mountId: null,
+  fromTimer: false,
+  selectedRating: 3
 };
+
+function paginateScroll(content) {
+  const raw = String(content || '').replace(/\r\n/g, '\n').trim();
+  if (!raw) return ['(Pergamino vacío)'];
+
+  // Agrupar líneas en bloques atómicos sin romper $$...$$
+  const lines = raw.split('\n');
+  const blocks = [];
+  let buf = [];
+  let inMathBlock = false;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed === '---' && !inMathBlock) {
+      if (buf.length) { blocks.push(buf.join('\n')); buf = []; }
+      blocks.push('__PAGE_BREAK__');
+      continue;
+    }
+    if (trimmed.startsWith('$$') && trimmed.endsWith('$$') && trimmed.length > 2) {
+      buf.push(line);
+      continue;
+    }
+    if (trimmed.includes('$$')) {
+      inMathBlock = !inMathBlock;
+      buf.push(line);
+      continue;
+    }
+    if (!inMathBlock && trimmed === '') {
+      if (buf.length) { blocks.push(buf.join('\n')); buf = []; }
+    } else {
+      buf.push(line);
+    }
+  }
+  if (buf.length) blocks.push(buf.join('\n'));
+
+  const pages = [];
+  let current = '';
+  const MAX_CHARS = 920;
+
+  for (const blk of blocks) {
+    if (blk === '__PAGE_BREAK__') {
+      if (current.trim()) { pages.push(current.trim()); current = ''; }
+      continue;
+    }
+    const isHeading = /^#{1,2}\s/.test(blk.trim());
+    if (isHeading && current.length > 350) {
+      pages.push(current.trim());
+      current = blk;
+    } else if (current.length > 0 && (current.length + blk.length) > MAX_CHARS) {
+      pages.push(current.trim());
+      current = blk;
+    } else {
+      current = current ? (current + '\n\n' + blk) : blk;
+    }
+  }
+  if (current.trim()) pages.push(current.trim());
+
+  return pages.length > 0 ? pages : ['(Pergamino vacío)'];
+}
+
+function openScrollEditor(scrollId) {
+  scrollEditorId = scrollId;
+  const deckSelect = document.getElementById('edit-scroll-deck');
+  deckSelect.innerHTML = '<option value="">Ninguno (solo lectura)</option>' +
+    state.decks.map(d => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
+
+  if (scrollId) {
+    const s = state.scrolls.find(x => x.id === scrollId);
+    if (!s) return;
+    document.getElementById('scroll-form-title').textContent = 'Editar Pergamino';
+    document.getElementById('edit-scroll-title').value = s.title;
+    document.getElementById('edit-scroll-deck').value = s.linkedDeckId || '';
+    document.getElementById('edit-scroll-content').value = s.content;
+  } else {
+    document.getElementById('scroll-form-title').textContent = 'Nuevo Pergamino';
+    document.getElementById('edit-scroll-title').value = '';
+    document.getElementById('edit-scroll-deck').value = '';
+    document.getElementById('edit-scroll-content').value = '';
+  }
+
+  document.getElementById('scroll-editor-card').style.display = 'block';
+  document.getElementById('scroll-editor-card').scrollIntoView({ behavior: 'smooth' });
+}
+
+function closeScrollEditor() {
+  scrollEditorId = null;
+  document.getElementById('scroll-editor-card').style.display = 'none';
+}
+
+async function saveScroll() {
+  let title = document.getElementById('edit-scroll-title').value.trim();
+  const linkedDeckId = document.getElementById('edit-scroll-deck').value || null;
+  let content = document.getElementById('edit-scroll-content').value.trim();
+
+  if (!content) { alert('El contenido del pergamino no puede estar vacío.'); return; }
+
+  // Extraer # TÍTULO: automáticamente si el usuario lo pegó en el texto
+  const firstLine = content.split(/\r?\n/)[0].trim();
+  if (/^#\s*(T[IÍ]TULO|PERGAMINO)\s*:/i.test(firstLine)) {
+    const extracted = firstLine.replace(/^#\s*(T[IÍ]TULO|PERGAMINO)\s*:/i, '').trim();
+    if (!title && extracted) title = extracted;
+    content = content.split(/\r?\n/).slice(1).join('\n').trim();
+  }
+  if (!title) title = 'Pergamino sin título';
+
+  const pages = paginateScroll(content);
+
+  if (scrollEditorId) {
+    const s = state.scrolls.find(x => x.id === scrollEditorId);
+    if (s) {
+      s.title = title;
+      s.linkedDeckId = linkedDeckId;
+      s.content = content;
+      s.totalPages = pages.length;
+      if (s.currentPage >= pages.length) s.currentPage = pages.length - 1;
+    }
+  } else {
+    state.scrolls.push({
+      id: 's_' + Date.now(),
+      title,
+      linkedDeckId,
+      content,
+      currentPage: 0,
+      totalPages: pages.length,
+      progress: 0,
+      lastRating: 0,
+      lastRead: null,
+      readCount: 0
+    });
+  }
+
+  closeScrollEditor();
+  await saveState();
+  renderAll();
+  showToast(`Pergamino "${title}" guardado (${pages.length} págs.)`);
+}
+
+async function deleteScroll(id) {
+  if (!confirm('¿Eliminar este pergamino?')) return;
+  state.scrolls = state.scrolls.filter(s => s.id !== id);
+  await saveState();
+  renderAll();
+}
+
+function mountScrollReader(scrollId, mountId, fromTimer) {
+  const s = state.scrolls.find(x => x.id === scrollId);
+  if (!s) return false;
+
+  const pages = paginateScroll(s.content);
+  s.totalPages = pages.length;
+
+  // Si ya había llegado al 100%, al reabrir arranca en página 1
+  const startIdx = (s.progress >= 100 || !s.currentPage || s.currentPage >= pages.length) ? 0 : s.currentPage;
+
+  reader = {
+    active: true,
+    scrollId: s.id,
+    pages,
+    pageIdx: startIdx,
+    mountId,
+    fromTimer,
+    selectedRating: s.lastRating || 3
+  };
+
+  renderReaderPage();
+  return true;
+}
+
+function openFreeScrollReader(scrollId) {
+  document.getElementById('bib-scrolls-main').style.display = 'none';
+  document.getElementById('scroll-editor-card').style.display = 'none';
+  const mount = document.getElementById('bib-reader-mount');
+  mount.style.display = 'block';
+  mountScrollReader(scrollId, 'bib-reader-mount', false);
+}
+
+function renderReaderPage() {
+  const s = state.scrolls.find(x => x.id === reader.scrollId);
+  const mount = document.getElementById(reader.mountId);
+  if (!s || !mount) return;
+
+  const total = reader.pages.length;
+  const idx = reader.pageIdx;
+  const pct = Math.round(((idx + 1) / total) * 100);
+
+  s.currentPage = idx;
+  s.progress = pct;
+
+  mount.innerHTML = `<div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+      <strong style="font-size:0.95rem; color:var(--primary);">${escapeHtml(s.title)}</strong>
+      <span style="font-size:0.8rem; color:var(--muted); white-space:nowrap;">Pág. ${idx + 1} de ${total} · ${pct}%</span>
+    </div>
+    <div class="xp-bar-bg" style="height:6px; margin:6px 0 12px 0;"><div class="xp-bar-fill" style="width:${pct}%;"></div></div>
+    <div class="scroll-page-box" id="active-scroll-page"></div>
+    <div class="row">
+      <button onclick="flipScrollPage(-1)" ${idx === 0 ? 'disabled' : ''}>◀ Anterior</button>
+      <button class="primary" style="width:auto;" onclick="flipScrollPage(1)" ${idx === total - 1 ? 'disabled' : ''}>Siguiente ▶</button>
+    </div>
+    ${!reader.fromTimer ? `<button class="success" style="width:100%; margin-top:10px;" onclick="openScrollRatingPanel()">Cerrar lectura y calificar</button>` : ''}
+  </div>`;
+
+  const pageEl = document.getElementById('active-scroll-page');
+  pageEl.innerHTML = formatScrollMarkdown(reader.pages[idx]);
+  runKatex(pageEl);
+  saveState();
+}
+
+function flipScrollPage(delta) {
+  const next = reader.pageIdx + delta;
+  if (next < 0 || next >= reader.pages.length) return;
+  reader.pageIdx = next;
+  renderReaderPage();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function openScrollRatingPanel() {
+  const s = state.scrolls.find(x => x.id === reader.scrollId);
+  if (!s) return;
+
+  if (!reader.fromTimer) {
+    document.getElementById('bib-reader-mount').style.display = 'none';
+    document.getElementById('bib-scrolls-main').style.display = 'block';
+    switchTab('estudiar');
+  }
+
+  document.getElementById('study-setup').style.display = 'none';
+  document.getElementById('study-running').style.display = 'none';
+
+  const card = document.getElementById('scroll-rating-card');
+  const total = reader.pages.length || 1;
+  const pct = Math.round(((reader.pageIdx + 1) / total) * 100);
+  document.getElementById('rating-summary-text').textContent =
+    `"${s.title}" · Pág. ${reader.pageIdx + 1} de ${total} (${pct}%)`;
+
+  const hasDeck = s.linkedDeckId && state.decks.some(d => d.id === s.linkedDeckId);
+  document.getElementById('btn-save-and-practice').style.display = hasDeck ? 'block' : 'none';
+
+  selectScrollRating(reader.selectedRating || 3);
+  card.style.display = 'block';
+  card.scrollIntoView({ behavior: 'smooth' });
+}
+
+function selectScrollRating(val) {
+  reader.selectedRating = val;
+  document.querySelectorAll('#scroll-rating-card .rating-btn').forEach(btn => {
+    btn.classList.toggle('selected', Number(btn.dataset.val) === val);
+  });
+}
+
+async function saveScrollRating(goPracticeDeck) {
+  const s = state.scrolls.find(x => x.id === reader.scrollId);
+  if (s) {
+    const total = reader.pages.length || 1;
+    s.currentPage = reader.pageIdx;
+    s.progress = Math.round(((reader.pageIdx + 1) / total) * 100);
+    s.lastRating = reader.selectedRating || 3;
+    s.lastRead = dateKey(0);
+    if (s.progress >= 100) s.readCount = (s.readCount || 0) + 1;
+  }
+
+  const linkedDeckId = s?.linkedDeckId;
+  reader.active = false;
+
+  document.getElementById('scroll-rating-card').style.display = 'none';
+  document.getElementById('study-setup').style.display = 'block';
+
+  await saveState();
+  renderAll();
+  showToast('Avance de lectura guardado');
+
+  if (goPracticeDeck && linkedDeckId && state.decks.some(d => d.id === linkedDeckId)) {
+    switchTab('estudiar');
+    document.getElementById('inp-mode').value = 'active';
+    toggleStudySelectors();
+    document.getElementById('inp-deck').value = linkedDeckId;
+    showToast('Mazo vinculado listo para practicar');
+  } else if (!reader.fromTimer) {
+    switchTab('biblioteca');
+  }
+}
+
+// --- 8. EDITOR DE MAZOS Y TARJETAS ---
+let editorState = { deckId: null, cardId: null, filter: 'all' };
 
 function openDeckEditor(deckId) {
   const deck = state.decks.find(d => d.id === deckId);
@@ -1650,13 +2243,9 @@ async function saveEditedCard() {
   }
 
   if (srsChoice === 'hard') {
-    card.nextDue = 0;
-    card.interval = 0;
-    card.lapses = Math.max(1, card.lapses || 1);
+    card.nextDue = 0; card.interval = 0; card.lapses = Math.max(1, card.lapses || 1);
   } else if (srsChoice === 'reset') {
-    card.nextDue = 0;
-    card.interval = 0;
-    card.lapses = 0;
+    card.nextDue = 0; card.interval = 0; card.lapses = 0;
   } else if (srsChoice === 'mastered') {
     card.interval = Math.max(3, card.interval || 3);
     card.nextDue = Date.now() + card.interval * 86400000;
@@ -1680,7 +2269,7 @@ async function deleteEditedCard() {
   showToast('Tarjeta eliminada');
 }
 
-// --- 8. CHECK-IN Y HÁBITOS ---
+// --- 9. CHECK-IN Y HÁBITOS ---
 function toggleSleepBonus() {
   const checked = document.getElementById('chk-sleep6').checked;
   document.getElementById('row-sleep75').style.display = checked ? 'flex' : 'none';
@@ -1740,7 +2329,7 @@ async function deleteCustomHabit(id) {
   renderAll();
 }
 
-// --- 9. POMODORO, CRONÓMETRO LIBRE Y JEFE SEMANAL ---
+// --- 10. POMODORO, CRONÓMETRO LIBRE Y JEFE SEMANAL ---
 let timer = {
   type: 'pomodoro',
   running: false,
@@ -1775,9 +2364,10 @@ function setPreset(f, b, btn) {
   document.getElementById('inp-break').value = b;
 }
 
-function toggleDeckSelect() {
+function toggleStudySelectors() {
   const mode = document.getElementById('inp-mode').value;
   document.getElementById('deck-select-wrap').style.display = mode === 'active' ? 'block' : 'none';
+  document.getElementById('scroll-select-wrap').style.display = mode === 'scroll' ? 'block' : 'none';
 }
 
 async function requestWakeLock() {
@@ -1805,8 +2395,12 @@ function startSession() {
 
   if (mode === 'active') {
     const deckId = document.getElementById('inp-deck').value;
-    if (!deckId) { alert('Primero creá o cargá un mazo en la pestaña Mazos.'); return; }
+    if (!deckId) { alert('Primero creá o cargá un mazo en la pestaña Biblioteca.'); return; }
     setupCardQueue(deckId);
+  } else if (mode === 'scroll') {
+    const scrollId = document.getElementById('inp-scroll').value;
+    if (!scrollId) { alert('Primero creá un pergamino en la pestaña Biblioteca.'); return; }
+    mountScrollReader(scrollId, 'study-reader-mount', true);
   }
 
   bossFight.active = false;
@@ -1816,8 +2410,9 @@ function startSession() {
   timer.paused = false;
   timer.running = true;
 
-  document.getElementById('btn-pause').textContent = 'Pausar';
-  document.getElementById('btn-pause-act').textContent = 'Pausar';
+  ['btn-pause', 'btn-pause-act', 'btn-pause-scr'].forEach(id => {
+    document.getElementById(id).textContent = 'Pausar';
+  });
 
   if (timer.type === 'pomodoro') {
     const f = parseInt(document.getElementById('inp-focus').value, 10) || 25;
@@ -1828,24 +2423,30 @@ function startSession() {
 
     document.getElementById('ext-phase').textContent = 'ENFOQUE POMODORO';
     document.getElementById('act-phase').textContent = 'REPASO';
+    document.getElementById('scr-phase').textContent = 'LECTURA';
     document.getElementById('ext-hint').textContent = 'Sin pausar sesiones de 20+ min ganás +20 XP de Disciplina.';
     document.getElementById('btn-end-ext').textContent = 'Terminar';
     document.getElementById('btn-end-act').textContent = 'Salir';
+    document.getElementById('btn-end-scr').textContent = 'Salir';
   } else {
     timer.elapsedBeforePauseMs = 0;
     timer.segmentStartTime = Date.now();
 
     document.getElementById('ext-phase').textContent = 'CRONÓMETRO LIBRE';
     document.getElementById('act-phase').textContent = 'CRONÓMETRO';
+    document.getElementById('scr-phase').textContent = 'CRONÓMETRO';
     document.getElementById('ext-hint').textContent = 'Pausá libremente cuando necesites y tocá Finalizar al terminar tu unidad.';
     document.getElementById('btn-end-ext').textContent = 'Finalizar';
     document.getElementById('btn-end-act').textContent = 'Finalizar';
+    document.getElementById('btn-end-scr').textContent = 'Finalizar';
   }
 
+  document.getElementById('scroll-rating-card').style.display = 'none';
   document.getElementById('study-setup').style.display = 'none';
   document.getElementById('study-running').style.display = 'block';
   document.getElementById('view-external').style.display = mode === 'external' ? 'block' : 'none';
   document.getElementById('view-active').style.display = mode === 'active' ? 'block' : 'none';
+  document.getElementById('view-scroll').style.display = mode === 'scroll' ? 'block' : 'none';
   document.getElementById('normal-active-bar').style.display = 'flex';
   document.getElementById('boss-hud').style.display = 'none';
 
@@ -1869,9 +2470,11 @@ function startBossFight() {
   sessionDeck = { name: 'Desafío del Jefe' };
   cardQueue = selected;
 
+  document.getElementById('scroll-rating-card').style.display = 'none';
   document.getElementById('study-setup').style.display = 'none';
   document.getElementById('study-running').style.display = 'block';
   document.getElementById('view-external').style.display = 'none';
+  document.getElementById('view-scroll').style.display = 'none';
   document.getElementById('view-active').style.display = 'block';
   document.getElementById('normal-active-bar').style.display = 'none';
   document.getElementById('boss-hud').style.display = 'block';
@@ -1894,6 +2497,7 @@ function tickTimer() {
     const formatted = formatDuration(Math.floor(totalMs / 1000));
     document.getElementById('ext-clock').textContent = formatted;
     document.getElementById('act-clock').textContent = formatted;
+    document.getElementById('scr-clock').textContent = formatted;
     return;
   }
 
@@ -1902,6 +2506,7 @@ function tickTimer() {
   const formatted = formatDuration(Math.ceil(diff / 1000));
   document.getElementById('ext-clock').textContent = formatted;
   document.getElementById('act-clock').textContent = formatted;
+  document.getElementById('scr-clock').textContent = formatted;
 }
 
 function togglePause() {
@@ -1914,8 +2519,9 @@ function togglePause() {
     } else {
       timer.elapsedBeforePauseMs += (Date.now() - timer.segmentStartTime);
     }
-    document.getElementById('btn-pause').textContent = 'Reanudar';
-    document.getElementById('btn-pause-act').textContent = 'Reanudar';
+    ['btn-pause', 'btn-pause-act', 'btn-pause-scr'].forEach(id => {
+      document.getElementById(id).textContent = 'Reanudar';
+    });
   } else {
     timer.paused = false;
     if (timer.type === 'pomodoro') {
@@ -1923,8 +2529,9 @@ function togglePause() {
     } else {
       timer.segmentStartTime = Date.now();
     }
-    document.getElementById('btn-pause').textContent = 'Pausar';
-    document.getElementById('btn-pause-act').textContent = 'Pausar';
+    ['btn-pause', 'btn-pause-act', 'btn-pause-scr'].forEach(id => {
+      document.getElementById(id).textContent = 'Pausar';
+    });
   }
 }
 
@@ -1961,12 +2568,13 @@ async function handlePhaseComplete() {
       timer.endTime = Date.now() + timer.breakMins * 60 * 1000;
       document.getElementById('ext-phase').textContent = 'DESCANSO';
       document.getElementById('act-phase').textContent = 'DESCANSO';
+      document.getElementById('scr-phase').textContent = 'DESCANSO';
       showToast(`¡Enfoque completado! Descanso de ${timer.breakMins} min.`);
     } else {
-      finishSession('¡Sesión completada!');
+      finishSession('¡Sesión completada!', timer.mode === 'scroll');
     }
   } else {
-    finishSession('¡Ciclo Pomodoro completo!');
+    finishSession('¡Ciclo Pomodoro completo!', timer.mode === 'scroll');
   }
 }
 
@@ -1975,8 +2583,8 @@ async function handleEndAction() {
     const totalMs = timer.elapsedBeforePauseMs + (timer.paused ? 0 : (Date.now() - timer.segmentStartTime));
     const mins = Math.floor(totalMs / 60000);
     if (mins < 1) {
-      if (confirm('Pasó menos de 1 minuto (no suma XP). ¿Querés descartar la sesión?')) {
-        finishSession('Sesión descartada');
+      if (confirm('Pasó menos de 1 minuto (no suma XP). ¿Querés cerrar la sesión?')) {
+        finishSession('Sesión finalizada', timer.mode === 'scroll');
       }
       return;
     }
@@ -1992,7 +2600,7 @@ async function handleEndAction() {
     evaluateMinimumDay();
     checkMissions();
     await saveState();
-    finishSession(`¡Unidad finalizada! +${mins} min`);
+    finishSession(`¡Unidad finalizada! +${mins} min`, timer.mode === 'scroll');
   } else {
     abortSession();
   }
@@ -2000,22 +2608,27 @@ async function handleEndAction() {
 
 function abortSession() {
   if (confirm('¿Querés salir de la sesión actual sin guardar el tiempo pendiente?')) {
-    finishSession('Sesión finalizada');
+    finishSession('Sesión finalizada', timer.mode === 'scroll');
   }
 }
 
-function finishSession(msg) {
+function finishSession(msg, promptScrollRating = false) {
   timer.running = false;
   bossFight.active = false;
   clearInterval(timer.intervalId);
   releaseWakeLock();
-  document.getElementById('study-setup').style.display = 'block';
   document.getElementById('study-running').style.display = 'none';
   showToast(msg);
-  renderAll();
+
+  if (promptScrollRating && reader.active) {
+    openScrollRatingPanel();
+  } else {
+    document.getElementById('study-setup').style.display = 'block';
+    renderAll();
+  }
 }
 
-// --- 10. MOTOR DE TARJETAS, SRS Y COMBATE CONTRA JEFE ---
+// --- 11. MOTOR DE TARJETAS, SRS Y COMBATE CONTRA JEFE ---
 let sessionDeck = null, cardQueue = [], currentCard = null;
 
 function setupCardQueue(deckId) {
@@ -2171,7 +2784,7 @@ async function registerCardXP(isCorrect) {
   renderAll();
 }
 
-// --- 11. PARSER E IMPORTADOR CON SOPORTE MULTILÍNEA PARA LATEX ---
+// --- 12. PARSER E IMPORTADOR DE MAZOS ---
 let parsedCardsBuffer = [];
 
 function parseBlocks(raw) {
@@ -2269,7 +2882,7 @@ async function deleteDeck(id) {
   renderAll();
 }
 
-// --- 12. BACKUP Y RESTAURACIÓN ---
+// --- 13. BACKUP Y RESTAURACIÓN ---
 async function exportBackup() {
   state.lastBackup = Date.now();
   await saveState();
@@ -2297,7 +2910,7 @@ function importBackup(event) {
     try {
       const imported = JSON.parse(e.target.result);
       if (!imported.xp || !Array.isArray(imported.decks)) throw new Error();
-      state = imported;
+      state = { ...state, ...imported, scrolls: imported.scrolls || [] };
       await saveState();
       renderAll();
       showToast('Progreso restaurado con éxito');
