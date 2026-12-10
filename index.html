@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
-  <title>StudyRPG v3.1</title>
+  <title>StudyRPG v3.2</title>
 
   <!-- KaTeX para renderizado rápido de ecuaciones LaTeX -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
@@ -197,7 +197,7 @@
       opacity: 0.85;
     }
     .timer-big {
-      font-size: 4rem;
+      font-size: 3.8rem;
       font-weight: 800;
       text-align: center;
       font-variant-numeric: tabular-nums;
@@ -208,20 +208,21 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       background: var(--surface-2);
-      padding: 10px 14px;
+      padding: 10px 12px;
       border-radius: 12px;
       margin-bottom: 12px;
       font-weight: 700;
     }
     .flashcard-box {
-      min-height: 160px;
+      min-height: 150px;
       display: flex;
-      flex-direction: column;
+      align-items: center;
       justify-content: center;
       text-align: center;
-      font-size: 1.08rem;
-      line-height: 1.5;
+      font-size: 1.06rem;
+      line-height: 1.55;
       padding: 18px 14px;
       background: var(--bg);
       border-radius: 12px;
@@ -229,7 +230,12 @@
       user-select: text;
       overflow-x: auto;
     }
-    /* Desplazamiento horizontal suave para ecuaciones largas en pantalla móvil */
+    /* Contenedor interno de flujo normal para que las fórmulas $...$ no salten de renglón */
+    .math-content {
+      display: block;
+      width: 100%;
+      word-wrap: break-word;
+    }
     .katex-display {
       overflow-x: auto;
       overflow-y: hidden;
@@ -269,6 +275,14 @@
       font-size: 1.7rem;
       letter-spacing: 6px;
       margin: 8px 0;
+    }
+    .event-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--surface-2);
     }
     .version-footer {
       text-align: center;
@@ -424,22 +438,35 @@
     <div id="study-setup">
       <div class="card">
         <h3>Configurar Sesión</h3>
-        <p>Elegí un preset o ajustá los minutos manualmente:</p>
-        <div class="row" style="margin-bottom:10px;">
-          <button class="chip selected" onclick="setPreset(25,5,this)">25+5</button>
-          <button class="chip" onclick="setPreset(35,5,this)">35+5</button>
-          <button class="chip" onclick="setPreset(40,5,this)">40+5</button>
-          <button class="chip" onclick="setPreset(20,0,this)">20+0</button>
+        <div class="row" style="margin-bottom:12px;">
+          <button class="chip selected" id="type-pomodoro" onclick="setTimerType('pomodoro')">⏳ Pomodoro</button>
+          <button class="chip" id="type-stopwatch" onclick="setTimerType('stopwatch')">⏱️ Cronómetro</button>
         </div>
-        <div class="row">
-          <div>
-            <label style="font-size:0.8rem; color:var(--muted);">Enfoque (min)</label>
-            <input type="number" id="inp-focus" value="25" min="1" max="180" />
+
+        <!-- Configuración Pomodoro -->
+        <div id="pomodoro-config">
+          <p>Elegí un preset o ajustá los minutos manualmente:</p>
+          <div class="row" style="margin-bottom:10px;">
+            <button class="chip selected" onclick="setPreset(25,5,this)">25+5</button>
+            <button class="chip" onclick="setPreset(35,5,this)">35+5</button>
+            <button class="chip" onclick="setPreset(40,5,this)">40+5</button>
+            <button class="chip" onclick="setPreset(20,0,this)">20+0</button>
           </div>
-          <div>
-            <label style="font-size:0.8rem; color:var(--muted);">Descanso (min)</label>
-            <input type="number" id="inp-break" value="5" min="0" max="60" />
+          <div class="row">
+            <div>
+              <label style="font-size:0.8rem; color:var(--muted);">Enfoque (min)</label>
+              <input type="number" id="inp-focus" value="25" min="1" max="180" />
+            </div>
+            <div>
+              <label style="font-size:0.8rem; color:var(--muted);">Descanso (min)</label>
+              <input type="number" id="inp-break" value="5" min="0" max="60" />
+            </div>
           </div>
+        </div>
+
+        <!-- Nota Cronómetro -->
+        <div id="stopwatch-config" style="display:none;">
+          <p>Cuenta el tiempo hacia arriba sin límite. Podés pausar y retomar cuando quieras, y al terminar la unidad tocás <strong>Finalizar</strong> para sumar los minutos y su XP.</p>
         </div>
 
         <label style="font-size:0.8rem; color:var(--muted);">Modo de estudio</label>
@@ -475,15 +502,18 @@
         <p style="text-align:center;" id="ext-hint">Sin pausar sesiones de 20+ min ganás +20 XP de Disciplina.</p>
         <div class="row">
           <button id="btn-pause" onclick="togglePause()">Pausar</button>
-          <button class="danger" onclick="abortSession()">Terminar</button>
+          <button class="danger" id="btn-end-ext" onclick="handleEndAction()">Terminar</button>
         </div>
       </div>
 
       <div id="view-active">
         <div class="timer-compact" id="normal-active-bar">
-          <span id="act-phase">REPASO ACTIVO</span>
-          <span id="act-clock" style="font-size:1.3rem; color:var(--primary);">20:00</span>
-          <button class="chip danger" style="flex:0;" onclick="abortSession()">Salir</button>
+          <span id="act-phase" style="font-size:0.85rem;">REPASO</span>
+          <span id="act-clock" style="font-size:1.25rem; color:var(--primary); font-variant-numeric:tabular-nums;">20:00</span>
+          <div style="display:flex; gap:6px;">
+            <button class="chip" id="btn-pause-act" style="padding:4px 10px;" onclick="togglePause()">Pausar</button>
+            <button class="chip danger" id="btn-end-act" style="padding:4px 10px;" onclick="handleEndAction()">Salir</button>
+          </div>
         </div>
 
         <div class="card" id="boss-hud" style="display:none; padding:12px; border-color:var(--purple);">
@@ -504,12 +534,12 @@
             <span id="card-queue-count">Restantes: 0</span>
           </div>
 
-          <div class="flashcard-box" id="card-question">Pregunta</div>
+          <div class="flashcard-box" id="card-question"></div>
 
           <div id="fc-controls">
             <button class="primary" id="btn-show-ans" onclick="revealAnswer()">Mostrar Respuesta</button>
             <div id="fc-answer-area" style="display:none;">
-              <div class="flashcard-box" style="background:var(--surface-2); min-height:100px; margin-top:10px;" id="card-answer">Respuesta</div>
+              <div class="flashcard-box" style="background:var(--surface-2); min-height:100px; margin-top:10px;" id="card-answer"></div>
               <div class="row">
                 <button class="danger" onclick="rateCard(1)">No la sabía</button>
                 <button class="warning" onclick="rateCard(2)">Dudé</button>
@@ -534,7 +564,7 @@
       <h3>Importar Preguntas</h3>
       <p>Pegá bloques separados por una línea en blanco usando <code>P:</code>, <code>R:</code> y opcionalmente <code>a) b) c) d)</code> y <code>E:</code>. Soporta ecuaciones LaTeX con <code>$...$</code> y <code>$$...$$</code>.</p>
       <input type="text" id="imp-deck-name" placeholder="Nombre del mazo (ej: Mecánica del Continuo)" />
-      <textarea id="imp-text" placeholder="# MAZO: Mecánica del Continuo&#10;&#10;P: Escribí la ecuación global de equilibrio de momentos:&#10;R: $$\int_V \left(\underline{\mathbf{d}} \times \sum_{i=1}^3 \frac{\partial \underline{\boldsymbol{\sigma}}_i}{\partial X_i}\right) dV + \int_V (\underline{\mathbf{d}} \times \underline{\mathbf{F}}) dV = \underline{0}$$&#10;&#10;P: ¿Qué condición garantiza el equilibrio local de momentos?&#10;a) $\sigma_{ij} = -\sigma_{ji}$&#10;b) $\sigma_{ij} = \sigma_{ji}$&#10;c) $\delta_{ij} = 0$&#10;R: b&#10;E: La simetría del tensor de tensiones ($\sigma_{ij} = \sigma_{ji}$) anula el término rotacional interno."></textarea>
+      <textarea id="imp-text" placeholder="# MAZO: Mecánica del Continuo&#10;&#10;P: ¿Qué condición garantiza el equilibrio local de momentos?&#10;a) $\sigma_{ij} = -\sigma_{ji}$&#10;b) $\sigma_{ij} = \sigma_{ji}$&#10;c) $\delta_{ij} = 0$&#10;R: b&#10;E: La simetría del tensor de tensiones ($\sigma_{ij} = \sigma_{ji}$) anula el término rotacional interno."></textarea>
       <div class="row">
         <button onclick="previewImport()">Validar formato</button>
         <button class="primary" id="btn-do-import" style="display:none;" onclick="commitImport()">Importar válidas</button>
@@ -569,7 +599,7 @@
         <div class="stat-box">
           <strong style="color:#38bdf8;">Intelecto (INT)</strong>
           <div style="font-size:1.25rem; font-weight:800;" id="stat-int">Nvl 1 (0 XP)</div>
-          <div style="font-size:0.75rem; color:var(--muted);">Pomodoros y tarjetas</div>
+          <div style="font-size:0.75rem; color:var(--muted);">Pomodoros, cronómetro y tarjetas</div>
         </div>
         <div class="stat-box">
           <strong style="color:#22c55e;">Vitalidad (VIT)</strong>
@@ -614,6 +644,7 @@
 
     <div class="card">
       <h3>Historial Reciente</h3>
+      <p style="font-size:0.8rem;">Tocá <strong>✕</strong> para eliminar un registro y descontar su XP.</p>
       <div id="events-list" style="font-size:0.9rem; color:var(--muted);">Sin actividad registrada aún.</div>
     </div>
   </section>
@@ -645,7 +676,7 @@
       <input type="file" accept=".json" onchange="importBackup(event)" />
     </div>
 
-    <div class="version-footer">StudyRPG · Versión 3.1 (LaTeX Edition)</div>
+    <div class="version-footer">StudyRPG · Versión 3.2 (LaTeX + Cronómetro)</div>
   </section>
 </main>
 
@@ -701,10 +732,15 @@ function escapeHtml(str) {
 
 function setMathContent(el, rawText) {
   if (!el) return;
-  el.innerHTML = escapeHtml(rawText).replace(/\n/g, '<br>');
+  const wrapper = document.createElement('div');
+  wrapper.className = 'math-content';
+  wrapper.innerHTML = escapeHtml(rawText).replace(/\n/g, '<br>');
+  el.innerHTML = '';
+  el.appendChild(wrapper);
+
   if (typeof renderMathInElement === 'function') {
     try {
-      renderMathInElement(el, {
+      renderMathInElement(wrapper, {
         delimiters: [
           { left: '$$', right: '$$', display: true },
           { left: '$', right: '$', display: false },
@@ -752,12 +788,12 @@ function generateDailyMissions(today) {
   const pool = [
     { id: 'cards20', label: 'Repasar 20 tarjetas hoy', xp: 40, attr: 'INT' },
     { id: 'focus60', label: 'Acumular 60 min de enfoque', xp: 50, attr: 'INT' },
-    { id: 'morning', label: 'Hacer 1 Pomodoro antes de las 13:00', xp: 40, attr: 'DIS' },
+    { id: 'morning', label: 'Estudiar antes de las 13:00', xp: 40, attr: 'DIS' },
     { id: 'review_sab', label: 'Completar el Check-in Nocturno', xp: 35, attr: 'SAB' }
   ];
   const seed = today.split('-').reduce((a, b) => a + parseInt(b, 10), 0);
   return [
-    { id: 'min_day', label: 'Día mínimo: 1 Pomodoro + Check-in', xp: 50, attr: 'SAB' },
+    { id: 'min_day', label: 'Día mínimo: 20 min estudio + Check-in', xp: 50, attr: 'SAB' },
     pool[seed % pool.length],
     pool[(seed + 1) % pool.length]
   ];
@@ -828,7 +864,7 @@ async function saveState() {
   await dbSet('snapshot_' + state.snapIndex, state);
 }
 
-// --- 4. CÁLCULO DE NIVELES, MULTIPLICADOR Y DEBUFFS ---
+// --- 4. CÁLCULO DE NIVELES, MULTIPLICADOR, DEBUFFS Y BORRADO DE EVENTOS ---
 function getStreakMultiplier() {
   if (state.streak.count >= 7) return 1.25;
   if (state.streak.count >= 3) return 1.1;
@@ -858,7 +894,7 @@ function getRankTitle(lvl) {
   return 'Maestro de la Disciplina';
 }
 
-function awardXP(baseAmount, attr, reason) {
+function awardXP(baseAmount, attr, reason, meta = {}) {
   if (baseAmount <= 0) return;
   let mult = getStreakMultiplier();
   if (hasActiveDebuff()) mult *= 0.8;
@@ -866,9 +902,34 @@ function awardXP(baseAmount, attr, reason) {
 
   state.xp.total += finalAmount;
   state.xp[attr] = (state.xp[attr] || 0) + finalAmount;
-  state.events.unshift({ date: dateKey(0), text: reason, xp: finalAmount, attr });
+  state.events.unshift({ date: dateKey(0), text: reason, xp: finalAmount, attr, ...meta });
   if (state.events.length > 60) state.events.pop();
   showToast(`+${finalAmount} XP (${attr}) · ${reason}`);
+}
+
+async function deleteEvent(idx) {
+  const ev = state.events[idx];
+  if (!ev) return;
+  if (!confirm(`¿Eliminar "${ev.text}" (-${ev.xp} XP de ${ev.attr})?`)) return;
+
+  state.xp.total = Math.max(0, (state.xp.total || 0) - ev.xp);
+  state.xp[ev.attr] = Math.max(0, (state.xp[ev.attr] || 0) - ev.xp);
+
+  if (ev.date === dateKey(0)) {
+    if (ev.mins) {
+      state.daily.mins = Math.max(0, state.daily.mins - ev.mins);
+      state.weekly.mins = Math.max(0, (state.weekly.mins || 0) - ev.mins);
+    }
+    if (ev.cards) {
+      state.daily.cards = Math.max(0, state.daily.cards - ev.cards);
+      state.daily.cardXp = Math.max(0, state.daily.cardXp - ev.xp);
+    }
+  }
+
+  state.events.splice(idx, 1);
+  await saveState();
+  renderAll();
+  showToast('Registro eliminado');
 }
 
 function evaluateMinimumDay() {
@@ -1069,15 +1130,21 @@ function renderAll() {
     </button>`;
   }).join('');
 
+  // Historial con botón eliminar
   const evList = document.getElementById('events-list');
   evList.innerHTML = state.events.length === 0
     ? 'Sin actividad registrada aún.'
-    : state.events.slice(0, 15).map(e =>
-      `<div style="padding:6px 0; border-bottom:1px solid var(--surface-2);">
-        <strong style="color:var(--primary);">+${e.xp} ${e.attr}</strong> · ${escapeHtml(e.text)} <span style="font-size:0.75rem;">(${e.date})</span>
+    : state.events.slice(0, 25).map((e, idx) =>
+      `<div class="event-row">
+        <div>
+          <strong style="color:var(--primary);">+${e.xp} ${e.attr}</strong> · ${escapeHtml(e.text)}
+          <div style="font-size:0.75rem;">${e.date}</div>
+        </div>
+        <button class="chip danger" style="flex:0; min-height:36px; padding:4px 10px; font-size:0.85rem;" onclick="deleteEvent(${idx})">✕</button>
       </div>`
     ).join('');
 
+  // Mazos
   const decksList = document.getElementById('decks-list');
   const deckSelect = document.getElementById('inp-deck');
   if (state.decks.length === 0) {
@@ -1170,17 +1237,36 @@ async function deleteCustomHabit(id) {
   renderAll();
 }
 
-// --- 8. POMODORO Y JEFE SEMANAL ---
+// --- 8. POMODORO, CRONÓMETRO LIBRE Y JEFE SEMANAL ---
 let timer = {
-  running: false, paused: false, phase: 'focus',
-  focusMins: 25, breakMins: 5, endTime: 0, remainingMs: 0,
-  wasPaused: false, mode: 'external', intervalId: null, wakeLock: null
+  type: 'pomodoro', // 'pomodoro' | 'stopwatch'
+  running: false,
+  paused: false,
+  phase: 'focus',
+  focusMins: 25,
+  breakMins: 5,
+  endTime: 0,
+  remainingMs: 0,
+  elapsedBeforePauseMs: 0,
+  segmentStartTime: 0,
+  wasPaused: false,
+  mode: 'external',
+  intervalId: null,
+  wakeLock: null
 };
 
 let bossFight = { active: false, maxHp: 15, hp: 15, lives: 3 };
 
+function setTimerType(type) {
+  timer.type = type;
+  document.getElementById('type-pomodoro').classList.toggle('selected', type === 'pomodoro');
+  document.getElementById('type-stopwatch').classList.toggle('selected', type === 'stopwatch');
+  document.getElementById('pomodoro-config').style.display = type === 'pomodoro' ? 'block' : 'none';
+  document.getElementById('stopwatch-config').style.display = type === 'stopwatch' ? 'block' : 'none';
+}
+
 function setPreset(f, b, btn) {
-  document.querySelectorAll('#study-setup .chip').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('#pomodoro-config .chip').forEach(c => c.classList.remove('selected'));
   btn.classList.add('selected');
   document.getElementById('inp-focus').value = f;
   document.getElementById('inp-break').value = b;
@@ -1201,9 +1287,17 @@ function releaseWakeLock() {
   if (timer.wakeLock) { timer.wakeLock.release().catch(() => {}); timer.wakeLock = null; }
 }
 
+function formatDuration(totalSec) {
+  const hrs = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  if (hrs > 0) {
+    return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
 function startSession() {
-  const f = parseInt(document.getElementById('inp-focus').value, 10) || 25;
-  const b = parseInt(document.getElementById('inp-break').value, 10) || 0;
   const mode = document.getElementById('inp-mode').value;
 
   if (mode === 'active') {
@@ -1213,9 +1307,37 @@ function startSession() {
   }
 
   bossFight.active = false;
-  timer.focusMins = f; timer.breakMins = b; timer.mode = mode;
-  timer.phase = 'focus'; timer.wasPaused = false; timer.paused = false; timer.running = true;
-  timer.endTime = Date.now() + f * 60 * 1000;
+  timer.mode = mode;
+  timer.phase = 'focus';
+  timer.wasPaused = false;
+  timer.paused = false;
+  timer.running = true;
+
+  document.getElementById('btn-pause').textContent = 'Pausar';
+  document.getElementById('btn-pause-act').textContent = 'Pausar';
+
+  if (timer.type === 'pomodoro') {
+    const f = parseInt(document.getElementById('inp-focus').value, 10) || 25;
+    const b = parseInt(document.getElementById('inp-break').value, 10) || 0;
+    timer.focusMins = f;
+    timer.breakMins = b;
+    timer.endTime = Date.now() + f * 60 * 1000;
+
+    document.getElementById('ext-phase').textContent = 'ENFOQUE POMODORO';
+    document.getElementById('act-phase').textContent = 'REPASO';
+    document.getElementById('ext-hint').textContent = 'Sin pausar sesiones de 20+ min ganás +20 XP de Disciplina.';
+    document.getElementById('btn-end-ext').textContent = 'Terminar';
+    document.getElementById('btn-end-act').textContent = 'Salir';
+  } else {
+    timer.elapsedBeforePauseMs = 0;
+    timer.segmentStartTime = Date.now();
+
+    document.getElementById('ext-phase').textContent = 'CRONÓMETRO LIBRE';
+    document.getElementById('act-phase').textContent = 'CRONÓMETRO';
+    document.getElementById('ext-hint').textContent = 'Pausá libremente cuando necesites y tocá Finalizar al terminar tu unidad.';
+    document.getElementById('btn-end-ext').textContent = 'Finalizar';
+    document.getElementById('btn-end-act').textContent = 'Finalizar';
+  }
 
   document.getElementById('study-setup').style.display = 'none';
   document.getElementById('study-running').style.display = 'block';
@@ -1223,8 +1345,6 @@ function startSession() {
   document.getElementById('view-active').style.display = mode === 'active' ? 'block' : 'none';
   document.getElementById('normal-active-bar').style.display = 'flex';
   document.getElementById('boss-hud').style.display = 'none';
-  document.getElementById('ext-phase').textContent = 'ENFOQUE';
-  document.getElementById('act-phase').textContent = 'REPASO ACTIVO';
 
   requestWakeLock();
   clearInterval(timer.intervalId);
@@ -1265,10 +1385,18 @@ function updateBossHUD() {
 
 function tickTimer() {
   if (!timer.running || timer.paused) return;
+
+  if (timer.type === 'stopwatch') {
+    const totalMs = timer.elapsedBeforePauseMs + (Date.now() - timer.segmentStartTime);
+    const formatted = formatDuration(Math.floor(totalMs / 1000));
+    document.getElementById('ext-clock').textContent = formatted;
+    document.getElementById('act-clock').textContent = formatted;
+    return;
+  }
+
   const diff = timer.endTime - Date.now();
   if (diff <= 0) { handlePhaseComplete(); return; }
-  const totalSec = Math.ceil(diff / 1000);
-  const formatted = `${String(Math.floor(totalSec / 60)).padStart(2, '0')}:${String(totalSec % 60).padStart(2, '0')}`;
+  const formatted = formatDuration(Math.ceil(diff / 1000));
   document.getElementById('ext-clock').textContent = formatted;
   document.getElementById('act-clock').textContent = formatted;
 }
@@ -1276,13 +1404,24 @@ function tickTimer() {
 function togglePause() {
   if (!timer.running) return;
   if (!timer.paused) {
-    timer.paused = true; timer.wasPaused = true;
-    timer.remainingMs = timer.endTime - Date.now();
+    timer.paused = true;
+    timer.wasPaused = true;
+    if (timer.type === 'pomodoro') {
+      timer.remainingMs = timer.endTime - Date.now();
+    } else {
+      timer.elapsedBeforePauseMs += (Date.now() - timer.segmentStartTime);
+    }
     document.getElementById('btn-pause').textContent = 'Reanudar';
+    document.getElementById('btn-pause-act').textContent = 'Reanudar';
   } else {
     timer.paused = false;
-    timer.endTime = Date.now() + timer.remainingMs;
+    if (timer.type === 'pomodoro') {
+      timer.endTime = Date.now() + timer.remainingMs;
+    } else {
+      timer.segmentStartTime = Date.now();
+    }
     document.getElementById('btn-pause').textContent = 'Pausar';
+    document.getElementById('btn-pause-act').textContent = 'Pausar';
   }
 }
 
@@ -1305,7 +1444,7 @@ async function handlePhaseComplete() {
     state.weekly.mins = (state.weekly.mins || 0) + mins;
     if (new Date().getHours() < 13) state.daily.morningStudy = true;
 
-    awardXP(mins * 2, 'INT', `Pomodoro ${mins} min`);
+    awardXP(mins * 2, 'INT', `Pomodoro ${mins} min`, { mins });
     if (!timer.wasPaused && mins >= 20) awardXP(20, 'DIS', 'Sesión sin pausas');
     if (state.daily.mins >= 120 && state.daily.mins - mins < 120) awardXP(60, 'INT', 'Meta diaria +2 hs');
 
@@ -1328,8 +1467,38 @@ async function handlePhaseComplete() {
   }
 }
 
+async function handleEndAction() {
+  if (timer.type === 'stopwatch') {
+    const totalMs = timer.elapsedBeforePauseMs + (timer.paused ? 0 : (Date.now() - timer.segmentStartTime));
+    const mins = Math.floor(totalMs / 60000);
+    if (mins < 1) {
+      if (confirm('Pasó menos de 1 minuto (no suma XP). ¿Querés descartar la sesión?')) {
+        finishSession('Sesión descartada');
+      }
+      return;
+    }
+    if (!confirm(`¿Finalizar unidad y acreditar ${mins} min de estudio?`)) return;
+
+    state.daily.mins += mins;
+    state.weekly.mins = (state.weekly.mins || 0) + mins;
+    if (new Date().getHours() < 13) state.daily.morningStudy = true;
+
+    awardXP(mins * 2, 'INT', `Cronómetro ${mins} min`, { mins });
+    if (state.daily.mins >= 120 && state.daily.mins - mins < 120) awardXP(60, 'INT', 'Meta diaria +2 hs');
+
+    evaluateMinimumDay();
+    checkMissions();
+    await saveState();
+    finishSession(`¡Unidad finalizada! +${mins} min`);
+  } else {
+    abortSession();
+  }
+}
+
 function abortSession() {
-  if (confirm('¿Querés salir de la sesión actual?')) finishSession('Sesión finalizada');
+  if (confirm('¿Querés salir de la sesión actual sin guardar el tiempo pendiente?')) {
+    finishSession('Sesión finalizada');
+  }
 }
 
 function finishSession(msg) {
@@ -1389,7 +1558,7 @@ function nextCard() {
   if (cardQueue.length === 0) {
     document.getElementById('card-deck-name').textContent = sessionDeck.name;
     document.getElementById('card-queue-count').textContent = 'Restantes: 0';
-    document.getElementById('card-question').textContent = '¡Repasaste todo el mazo por ahora!';
+    setMathContent(document.getElementById('card-question'), '¡Repasaste todo el mazo por ahora!');
     document.getElementById('fc-controls').style.display = 'none';
     document.getElementById('mc-controls').style.display = 'none';
     return;
@@ -1492,7 +1661,7 @@ async function registerCardXP(isCorrect) {
   const granted = Math.min(rawXp, allowed);
   if (granted > 0) {
     state.daily.cardXp += granted;
-    awardXP(granted, 'INT', isCorrect ? 'Tarjeta acertada' : 'Intento de tarjeta');
+    awardXP(granted, 'INT', isCorrect ? 'Tarjeta acertada' : 'Intento de tarjeta', { cards: 1 });
   }
   checkMissions();
   await saveState();
