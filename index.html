@@ -7,7 +7,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
-  <title>StudyRPG v3</title>
+  <title>StudyRPG v3.1</title>
+
+  <!-- KaTeX para renderizado rápido de ecuaciones LaTeX -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
   <style>
     :root {
       --bg: #0f172a;
@@ -209,17 +215,27 @@
       font-weight: 700;
     }
     .flashcard-box {
-      min-height: 180px;
+      min-height: 160px;
       display: flex;
       flex-direction: column;
       justify-content: center;
       text-align: center;
-      font-size: 1.15rem;
-      padding: 20px;
+      font-size: 1.08rem;
+      line-height: 1.5;
+      padding: 18px 14px;
       background: var(--bg);
       border-radius: 12px;
       margin-bottom: 12px;
       user-select: text;
+      overflow-x: auto;
+    }
+    /* Desplazamiento horizontal suave para ecuaciones largas en pantalla móvil */
+    .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-width: 100%;
+      padding: 6px 2px;
+      margin: 0.6em 0 !important;
     }
     .mc-option {
       display: block;
@@ -227,6 +243,8 @@
       text-align: left;
       margin-bottom: 8px;
       background: var(--surface-2);
+      line-height: 1.45;
+      overflow-x: auto;
     }
     .mc-option.correct { background: #15803d !important; }
     .mc-option.wrong { background: #b91c1c !important; }
@@ -251,6 +269,13 @@
       font-size: 1.7rem;
       letter-spacing: 6px;
       margin: 8px 0;
+    }
+    .version-footer {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+      padding: 12px 0 6px 0;
+      opacity: 0.8;
     }
     nav {
       position: fixed;
@@ -442,7 +467,7 @@
       </div>
     </div>
 
-    <!-- SESIÓN ACTIVA (POMODORO / REPASO / JEFE) -->
+    <!-- SESIÓN ACTIVA -->
     <div id="study-running" style="display:none;">
       <div id="view-external" class="card">
         <div style="text-align:center; color:var(--primary); font-weight:700;" id="ext-phase">ENFOQUE</div>
@@ -455,14 +480,12 @@
       </div>
 
       <div id="view-active">
-        <!-- Barra normal para Repaso Activo -->
         <div class="timer-compact" id="normal-active-bar">
           <span id="act-phase">REPASO ACTIVO</span>
           <span id="act-clock" style="font-size:1.3rem; color:var(--primary);">20:00</span>
           <button class="chip danger" style="flex:0;" onclick="abortSession()">Salir</button>
         </div>
 
-        <!-- Barra de Vida para Jefe Semanal -->
         <div class="card" id="boss-hud" style="display:none; padding:12px; border-color:var(--purple);">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <strong style="color:var(--purple);">🐉 Guardián del Olvido</strong>
@@ -497,7 +520,7 @@
 
           <div id="mc-controls" style="display:none;">
             <div id="mc-options"></div>
-            <div id="mc-explanation" style="display:none; padding:10px; background:var(--bg); border-radius:10px; margin:10px 0; font-size:0.9rem; color:var(--muted);"></div>
+            <div id="mc-explanation" style="display:none; padding:10px; background:var(--bg); border-radius:10px; margin:10px 0; font-size:0.9rem; color:var(--muted); overflow-x:auto;"></div>
             <button class="primary" id="btn-mc-next" style="display:none;" onclick="nextCard()">Siguiente</button>
           </div>
         </div>
@@ -509,9 +532,9 @@
   <section id="tab-mazos" class="tab-view">
     <div class="card">
       <h3>Importar Preguntas</h3>
-      <p>Pegá bloques separados por una línea en blanco usando <code>P:</code>, <code>R:</code> y opcionalmente <code>a) b) c) d)</code> y <code>E:</code>.</p>
-      <input type="text" id="imp-deck-name" placeholder="Nombre del mazo (ej: Fisiología Parcial 1)" />
-      <textarea id="imp-text" placeholder="# MAZO: Ejemplo&#10;&#10;P: ¿Qué es una sinapsis?&#10;R: Unión funcional entre dos neuronas.&#10;&#10;P: Neurotransmisor de la unión neuromuscular:&#10;a) Dopamina&#10;b) Acetilcolina&#10;c) GABA&#10;R: b&#10;E: Activa receptores nicotínicos."></textarea>
+      <p>Pegá bloques separados por una línea en blanco usando <code>P:</code>, <code>R:</code> y opcionalmente <code>a) b) c) d)</code> y <code>E:</code>. Soporta ecuaciones LaTeX con <code>$...$</code> y <code>$$...$$</code>.</p>
+      <input type="text" id="imp-deck-name" placeholder="Nombre del mazo (ej: Mecánica del Continuo)" />
+      <textarea id="imp-text" placeholder="# MAZO: Mecánica del Continuo&#10;&#10;P: Escribí la ecuación global de equilibrio de momentos:&#10;R: $$\int_V \left(\underline{\mathbf{d}} \times \sum_{i=1}^3 \frac{\partial \underline{\boldsymbol{\sigma}}_i}{\partial X_i}\right) dV + \int_V (\underline{\mathbf{d}} \times \underline{\mathbf{F}}) dV = \underline{0}$$&#10;&#10;P: ¿Qué condición garantiza el equilibrio local de momentos?&#10;a) $\sigma_{ij} = -\sigma_{ji}$&#10;b) $\sigma_{ij} = \sigma_{ji}$&#10;c) $\delta_{ij} = 0$&#10;R: b&#10;E: La simetría del tensor de tensiones ($\sigma_{ij} = \sigma_{ji}$) anula el término rotacional interno."></textarea>
       <div class="row">
         <button onclick="previewImport()">Validar formato</button>
         <button class="primary" id="btn-do-import" style="display:none;" onclick="commitImport()">Importar válidas</button>
@@ -536,7 +559,6 @@
         </div>
       </div>
 
-      <!-- HABITACIÓN DEL ERUDITO -->
       <div class="room-box" style="margin-bottom:12px;">
         <div style="font-size:0.8rem; color:var(--muted);">Habitación del Estudio</div>
         <div class="room-items" id="room-items">🕯️ 📖</div>
@@ -567,7 +589,6 @@
       </div>
     </div>
 
-    <!-- RESUMEN SEMANAL -->
     <div class="card">
       <h3>Resumen de esta Semana</h3>
       <div class="stat-grid">
@@ -582,7 +603,6 @@
       </div>
     </div>
 
-    <!-- DESBLOQUEABLES VISUALES -->
     <div class="card">
       <h3>Personalización y Desbloqueables</h3>
       <label style="font-size:0.85rem; color:var(--muted);">Avatar del Personaje</label>
@@ -625,11 +645,7 @@
       <input type="file" accept=".json" onchange="importBackup(event)" />
     </div>
 
-    <div class="card">
-      <h3>Cargar Mazo de Prueba</h3>
-      <p>Agregá un mazo de ejemplo rápido para probar el modo Repaso Activo o el Jefe Semanal.</p>
-      <button onclick="loadSampleDeck()">Cargar mazo de ejemplo</button>
-    </div>
+    <div class="version-footer">StudyRPG · Versión 3.1 (LaTeX Edition)</div>
   </section>
 </main>
 
@@ -675,7 +691,33 @@ async function dbSet(key, val) {
   });
 }
 
-// --- 2. UTILIDADES DE FECHA Y ESTADO ---
+// --- 2. UTILIDADES DE TEXTO Y RENDER LATEX ---
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function setMathContent(el, rawText) {
+  if (!el) return;
+  el.innerHTML = escapeHtml(rawText).replace(/\n/g, '<br>');
+  if (typeof renderMathInElement === 'function') {
+    try {
+      renderMathInElement(el, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false },
+          { left: '\\[', right: '\\]', display: true },
+          { left: '\\(', right: '\\)', display: false }
+        ],
+        throwOnError: false
+      });
+    } catch (e) {}
+  }
+}
+
+// --- 3. UTILIDADES DE FECHA Y ESTADO ---
 const dateKey = (offsetDays = 0) => {
   const d = new Date();
   d.setDate(d.getDate() + offsetDays);
@@ -786,7 +828,7 @@ async function saveState() {
   await dbSet('snapshot_' + state.snapIndex, state);
 }
 
-// --- 3. CÁLCULO DE NIVELES, MULTIPLICADOR Y DEBUFFS ---
+// --- 4. CÁLCULO DE NIVELES, MULTIPLICADOR Y DEBUFFS ---
 function getStreakMultiplier() {
   if (state.streak.count >= 7) return 1.25;
   if (state.streak.count >= 3) return 1.1;
@@ -858,7 +900,7 @@ function checkMissions() {
   });
 }
 
-// --- 4. COSMÉTICOS Y DESBLOQUEABLES ---
+// --- 5. COSMÉTICOS Y DESBLOQUEABLES ---
 const AVATARS = [
   { icon: '🧙‍♂️', name: 'Aprendiz', reqLvl: 1, reqBoss: 0 },
   { icon: '🦉', name: 'Búho Sabio', reqLvl: 3, reqBoss: 0 },
@@ -891,7 +933,7 @@ async function selectTheme(themeId) {
   renderAll();
 }
 
-// --- 5. NAVEGACIÓN Y RENDER ---
+// --- 6. NAVEGACIÓN Y RENDER ---
 function switchTab(tabName) {
   document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
@@ -928,7 +970,6 @@ function renderAll() {
   document.getElementById('hoy-mins').textContent = `${state.daily.mins} min`;
   document.getElementById('hoy-cards').textContent = state.daily.cards;
 
-  // Debuffs
   const debuffBox = document.getElementById('debuff-box');
   const activeDebuffs = [];
   if (state.debuffs.badSleepDays >= 2) activeDebuffs.push('Fatiga por falta de sueño');
@@ -940,7 +981,6 @@ function renderAll() {
     debuffBox.style.display = 'none';
   }
 
-  // Misiones
   document.getElementById('missions-list').innerHTML = (state.daily.missions || []).map(m => {
     const done = state.daily.claimedMissions.includes(m.id);
     return `<div class="mission-item ${done ? 'done' : ''}">
@@ -949,7 +989,6 @@ function renderAll() {
     </div>`;
   }).join('');
 
-  // Jefe Semanal estado
   const bossBadge = document.getElementById('boss-status-badge');
   const bossBtn = document.getElementById('btn-start-boss');
   if (state.weekly.bossDefeated) {
@@ -962,7 +1001,6 @@ function renderAll() {
     bossBtn.textContent = 'Desafiar al Jefe Semanal';
   }
 
-  // Check-in
   const chkBadge = document.getElementById('checkin-badge');
   const btnChk = document.getElementById('btn-save-checkin');
   if (state.daily.checkinDone) {
@@ -979,7 +1017,7 @@ function renderAll() {
 
   document.getElementById('custom-habits-checkin').innerHTML = state.customHabits.map(h =>
     `<label class="check-row">
-      <span>⭐ ${h.name} <small style="color:var(--primary);">(+${h.xp} ${h.attr})</small></span>
+      <span>⭐ ${escapeHtml(h.name)} <small style="color:var(--primary);">(+${h.xp} ${h.attr})</small></span>
       <input type="checkbox" class="custom-hab-chk" data-id="${h.id}" />
     </label>`
   ).join('');
@@ -988,12 +1026,11 @@ function renderAll() {
     ? '<p style="font-size:0.85rem;">Todavía no creaste hábitos personalizados.</p>'
     : state.customHabits.map(h =>
       `<div class="stat-box" style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
-        <div><strong>${h.name}</strong><div style="font-size:0.8rem; color:var(--muted);">+${h.xp} ${h.attr}</div></div>
+        <div><strong>${escapeHtml(h.name)}</strong><div style="font-size:0.8rem; color:var(--muted);">+${h.xp} ${h.attr}</div></div>
         <button class="chip danger" style="flex:0;" onclick="deleteCustomHabit('${h.id}')">Borrar</button>
       </div>`
     ).join('');
 
-  // Héroe y Habitación
   document.getElementById('hero-avatar-big').textContent = state.cosmetics.avatar;
   document.getElementById('hero-rank').textContent = `${rank} (Nvl ${lvl})`;
   document.getElementById('hero-total-xp').textContent = `XP Total acumulada: ${state.xp.total} XP`;
@@ -1014,7 +1051,6 @@ function renderAll() {
   document.getElementById('wk-mins').textContent = `${state.weekly.mins || 0} min`;
   document.getElementById('wk-bosses').textContent = bossWins;
 
-  // Selectores de Avatar y Tema
   document.getElementById('avatar-selector').innerHTML = AVATARS.map(av => {
     const unlocked = lvl >= av.reqLvl && bossWins >= av.reqBoss;
     const sel = state.cosmetics.avatar === av.icon ? 'selected' : '';
@@ -1033,17 +1069,15 @@ function renderAll() {
     </button>`;
   }).join('');
 
-  // Historial
   const evList = document.getElementById('events-list');
   evList.innerHTML = state.events.length === 0
     ? 'Sin actividad registrada aún.'
     : state.events.slice(0, 15).map(e =>
       `<div style="padding:6px 0; border-bottom:1px solid var(--surface-2);">
-        <strong style="color:var(--primary);">+${e.xp} ${e.attr}</strong> · ${e.text} <span style="font-size:0.75rem;">(${e.date})</span>
+        <strong style="color:var(--primary);">+${e.xp} ${e.attr}</strong> · ${escapeHtml(e.text)} <span style="font-size:0.75rem;">(${e.date})</span>
       </div>`
     ).join('');
 
-  // Mazos
   const decksList = document.getElementById('decks-list');
   const deckSelect = document.getElementById('inp-deck');
   if (state.decks.length === 0) {
@@ -1055,16 +1089,15 @@ function renderAll() {
       const due = d.cards.filter(c => (c.nextDue || 0) <= now).length;
       return `<div class="stat-box" style="margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
         <div>
-          <strong>${d.name}</strong>
+          <strong>${escapeHtml(d.name)}</strong>
           <div style="font-size:0.8rem; color:var(--muted);">${d.cards.length} tarjetas · ${due} para repasar</div>
         </div>
         <button class="chip danger" style="flex:0;" onclick="deleteDeck('${d.id}')">Borrar</button>
       </div>`;
     }).join('');
-    deckSelect.innerHTML = state.decks.map(d => `<option value="${d.id}">${d.name} (${d.cards.length})</option>`).join('');
+    deckSelect.innerHTML = state.decks.map(d => `<option value="${d.id}">${escapeHtml(d.name)} (${d.cards.length})</option>`).join('');
   }
 
-  // Backup status
   const bStatus = document.getElementById('backup-status');
   const bAlert = document.getElementById('backup-alert');
   if (!state.lastBackup) {
@@ -1077,7 +1110,7 @@ function renderAll() {
   }
 }
 
-// --- 6. CHECK-IN Y HÁBITOS ---
+// --- 7. CHECK-IN Y HÁBITOS ---
 function toggleSleepBonus() {
   const checked = document.getElementById('chk-sleep6').checked;
   document.getElementById('row-sleep75').style.display = checked ? 'flex' : 'none';
@@ -1137,7 +1170,7 @@ async function deleteCustomHabit(id) {
   renderAll();
 }
 
-// --- 7. POMODORO Y JEFE SEMANAL ---
+// --- 8. POMODORO Y JEFE SEMANAL ---
 let timer = {
   running: false, paused: false, phase: 'focus',
   focusMins: 25, breakMins: 5, endTime: 0, remainingMs: 0,
@@ -1206,7 +1239,6 @@ function startBossFight() {
     return;
   }
 
-  // Ordenar por mayor cantidad de fallos (lapses) y tomar hasta 15
   const sorted = [...allCards].sort((a, b) => (b.lapses || 0) - (a.lapses || 0));
   const selected = sorted.slice(0, Math.min(15, sorted.length));
 
@@ -1311,7 +1343,7 @@ function finishSession(msg) {
   renderAll();
 }
 
-// --- 8. MOTOR DE TARJETAS, SRS Y COMBATE CONTRA JEFE ---
+// --- 9. MOTOR DE TARJETAS, SRS Y COMBATE CONTRA JEFE ---
 let sessionDeck = null, cardQueue = [], currentCard = null;
 
 function setupCardQueue(deckId) {
@@ -1323,11 +1355,8 @@ function setupCardQueue(deckId) {
 }
 
 async function handleBossStep(isHit) {
-  if (isHit) {
-    bossFight.hp -= 1;
-  } else {
-    bossFight.lives -= 1;
-  }
+  if (isHit) bossFight.hp -= 1;
+  else bossFight.lives -= 1;
   updateBossHUD();
 
   if (bossFight.hp <= 0) {
@@ -1357,10 +1386,9 @@ async function handleBossStep(isHit) {
 }
 
 function nextCard() {
-  document.getElementById('card-deck-name').textContent = currentCard && currentCard._deckName ? currentCard._deckName : sessionDeck.name;
-  document.getElementById('card-queue-count').textContent = `Restantes: ${cardQueue.length}`;
-
   if (cardQueue.length === 0) {
+    document.getElementById('card-deck-name').textContent = sessionDeck.name;
+    document.getElementById('card-queue-count').textContent = 'Restantes: 0';
     document.getElementById('card-question').textContent = '¡Repasaste todo el mazo por ahora!';
     document.getElementById('fc-controls').style.display = 'none';
     document.getElementById('mc-controls').style.display = 'none';
@@ -1368,28 +1396,39 @@ function nextCard() {
   }
 
   currentCard = cardQueue.shift();
-  document.getElementById('card-question').textContent = currentCard.q;
+  document.getElementById('card-deck-name').textContent = currentCard._deckName || sessionDeck.name;
+  document.getElementById('card-queue-count').textContent = `Restantes: ${cardQueue.length}`;
+  setMathContent(document.getElementById('card-question'), currentCard.q);
 
   if (currentCard.type === 'mc') {
     document.getElementById('fc-controls').style.display = 'none';
     document.getElementById('mc-controls').style.display = 'block';
     document.getElementById('mc-explanation').style.display = 'none';
     document.getElementById('btn-mc-next').style.display = 'none';
-    document.getElementById('mc-options').innerHTML = currentCard.options.map(opt =>
-      `<button class="mc-option" data-letter="${opt.letter}" onclick="answerMC('${opt.letter}', this)">${opt.letter}) ${opt.text}</button>`
-    ).join('');
+
+    const optsDiv = document.getElementById('mc-options');
+    optsDiv.innerHTML = '';
+    currentCard.options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'mc-option';
+      btn.dataset.letter = opt.letter;
+      btn.onclick = () => answerMC(opt.letter, btn);
+      setMathContent(btn, `${opt.letter}) ${opt.text}`);
+      optsDiv.appendChild(btn);
+    });
   } else {
     document.getElementById('mc-controls').style.display = 'none';
     document.getElementById('fc-controls').style.display = 'block';
     document.getElementById('btn-show-ans').style.display = 'block';
     document.getElementById('fc-answer-area').style.display = 'none';
-    document.getElementById('card-answer').textContent = currentCard.ans;
+    setMathContent(document.getElementById('card-answer'), currentCard.ans);
   }
 }
 
 function revealAnswer() {
   document.getElementById('btn-show-ans').style.display = 'none';
   document.getElementById('fc-answer-area').style.display = 'block';
+  setMathContent(document.getElementById('card-answer'), currentCard.ans);
 }
 
 async function rateCard(quality) {
@@ -1430,7 +1469,7 @@ async function answerMC(letter, btnEl) {
   }
   if (currentCard.exp) {
     const expEl = document.getElementById('mc-explanation');
-    expEl.textContent = currentCard.exp;
+    setMathContent(expEl, currentCard.exp);
     expEl.style.display = 'block';
   }
 
@@ -1438,7 +1477,7 @@ async function answerMC(letter, btnEl) {
     setTimeout(async () => {
       const ended = await handleBossStep(isCorrect);
       if (!ended) nextCard();
-    }, 900);
+    }, 1100);
     return;
   }
 
@@ -1460,13 +1499,13 @@ async function registerCardXP(isCorrect) {
   renderAll();
 }
 
-// --- 9. PARSER E IMPORTADOR CON DETECCIÓN DE DUPLICADOS ---
+// --- 10. PARSER E IMPORTADOR CON SOPORTE MULTILÍNEA PARA LATEX ---
 let parsedCardsBuffer = [];
 
 function parseBlocks(raw) {
   const lines = raw.split(/\r?\n/);
   let deckName = '';
-  const blocks = [], current = [];
+  const blocks = [];
   let temp = [];
 
   for (const line of lines) {
@@ -1492,9 +1531,12 @@ function parseBlocks(raw) {
       else if (l.startsWith('E:')) { field = 'exp'; exp = l.slice(2).trim(); }
       else if (/^[a-e]\)/i.test(l)) { field = 'opt'; options.push({ letter: l[0].toLowerCase(), text: l.slice(2).trim() }); }
       else {
-        if (field === 'q') q += ' ' + l;
-        else if (field === 'ans') ans += ' ' + l;
-        else if (field === 'exp') exp += ' ' + l;
+        if (field === 'q') q += '\n' + l;
+        else if (field === 'ans') ans += '\n' + l;
+        else if (field === 'exp') exp += '\n' + l;
+        else if (field === 'opt' && options.length > 0) {
+          options[options.length - 1].text += ' ' + l;
+        }
       }
     }
     if (!q || !ans) { errors.push(`Bloque ${idx + 1}: falta P: o R:`); return; }
@@ -1554,31 +1596,7 @@ async function deleteDeck(id) {
   renderAll();
 }
 
-function loadSampleDeck() {
-  document.getElementById('imp-deck-name').value = 'Neurofisiología Básica';
-  document.getElementById('imp-text').value =
-`P: ¿Qué ion desencadena la liberación de vesículas sinápticas en el terminal presináptico?
-a) Sodio (Na+)
-b) Potasio (K+)
-c) Calcio (Ca2+)
-d) Cloro (Cl-)
-R: c
-E: La despolarización abre canales de Ca2+ dependientes de voltaje, permitiendo la exocitosis.
-
-P: ¿Cuál es el potencial de membrana en reposo típico de una neurona?
-R: Aproximadamente -70 mV (negativo en el interior respecto al exterior).
-
-P: ¿Qué estructura envuelve los axones en el sistema nervioso central para acelerar la conducción?
-a) Células de Schwann
-b) Oligodendrocitos
-c) Astrocitos
-R: b
-E: Los oligodendrocitos forman la vaina de mielina en el SNC; las células de Schwann lo hacen en el SNP.`;
-  switchTab('mazos');
-  previewImport();
-}
-
-// --- 10. BACKUP Y RESTAURACIÓN ---
+// --- 11. BACKUP Y RESTAURACIÓN ---
 async function exportBackup() {
   state.lastBackup = Date.now();
   await saveState();
