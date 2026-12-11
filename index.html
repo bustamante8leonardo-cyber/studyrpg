@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
-  <title>StudyRPG v4.1</title>
+  <title>StudyRPG v4.2</title>
 
   <!-- KaTeX para renderizado rápido de ecuaciones LaTeX -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
@@ -280,9 +280,9 @@
       user-select: text;
       overflow-x: auto;
     }
-    /* E-Reader de Pergaminos con altura mínima fija (Variante A) */
+    /* E-Reader de Pergaminos v4.2 (+30% más alto) */
     .reader-page {
-      min-height: 340px;
+      min-height: 440px;
       background: var(--bg);
       border: 1px solid var(--surface-2);
       border-radius: 12px;
@@ -500,7 +500,6 @@
 
     <!-- CHECK-IN NOCTURNO COLAPSABLE Y EDITABLE -->
     <div class="card" id="checkin-card">
-      <!-- Vista minimizada cuando ya está guardado -->
       <div id="checkin-minimized" style="display:none; justify-content:space-between; align-items:center; gap:8px;">
         <div>
           <strong style="color:var(--success);">✅ Check-in Nocturno</strong>
@@ -509,7 +508,6 @@
         <button class="chip" style="flex:0; min-height:38px;" onclick="openCheckinEdit()">Editar</button>
       </div>
 
-      <!-- Formulario expandido -->
       <div id="checkin-expanded">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <h3>Check-in Nocturno</h3>
@@ -764,6 +762,15 @@
           <h3 id="scroll-editor-title" style="margin:0; color:var(--primary);">📜 Nuevo Pergamino</h3>
           <button class="chip" style="flex:0;" onclick="closeScrollEditor()">Cerrar</button>
         </div>
+
+        <label class="file-btn primary" style="margin-bottom:12px;">
+          📂 Reemplazar / Cargar contenido desde .txt
+          <input type="file" accept=".txt,.md,text/plain" onchange="replaceScrollFromFile(event)" />
+        </label>
+        <p id="scr-edit-hint" style="font-size:0.8rem; margin-top:-6px; margin-bottom:10px; display:none;">
+          Al subir un nuevo <code>.txt</code> y guardar, se reemplaza el texto pero <strong>se conserva intacto tu avance y nota actual</strong>.
+        </p>
+
         <label style="font-size:0.8rem; color:var(--muted);">Título del capítulo o apunte</label>
         <input type="text" id="scr-title" placeholder="Ej: Mec2 Cap 2 - Estado Tensional" />
 
@@ -772,7 +779,7 @@
           <option value="">Ninguno</option>
         </select>
 
-        <label style="font-size:0.8rem; color:var(--muted);">Contenido (separá párrafos con línea en blanco; soporta ## y ### subtítulos, - listas y LaTeX $...$ / $$...$$)</label>
+        <label style="font-size:0.8rem; color:var(--muted);">Contenido (## salto de página, ### subtítulo en color, - listas y LaTeX $...$ / $$...$$)</label>
         <textarea id="scr-body" style="min-height:170px;" placeholder="# PERGAMINO: Mec2 Cap 2&#10;&#10;## Tensor de Tensiones&#10;El estado tensional en un punto queda definido por el tensor simétrico $\underline{\sigma}$ de $6$ componentes independientes."></textarea>
 
         <div class="row">
@@ -792,7 +799,7 @@
             <button class="chip" onclick="openScrollEditor(null)">+ Manual</button>
           </div>
         </div>
-        <p style="font-size:0.82rem;">Podés subir uno o varios archivos <code>.txt</code> desde tu teléfono. Ordenados por menor nota o sin leer.</p>
+        <p style="font-size:0.82rem;">Podés subir uno o varios archivos <code>.txt</code> desde tu teléfono, o tocar <strong>Editar</strong> para reemplazar el texto de un pergamino conservando tu avance.</p>
         <div id="scrolls-list"></div>
       </div>
     </div>
@@ -1019,7 +1026,7 @@
       <button class="danger" style="width:100%;" onclick="resetProgress()">Reiniciar avance (conservar biblioteca)</button>
     </div>
 
-    <div class="version-footer">StudyRPG · Versión 4.1 (Hora Local 03:00 AM)</div>
+    <div class="version-footer">StudyRPG · Versión 4.2 (Pergaminos Expandidos)</div>
   </section>
 </main>
 
@@ -1156,7 +1163,7 @@ function setRichScrollContent(el, rawBlock) {
   renderKatexInElement(wrapper);
 }
 
-// Paginación (+30% de capacidad por página y salto solo en ## o #)
+// Paginación v4.2 (+30% de capacidad: ~1000 caracteres por página, salto solo en ## o #)
 function paginateScrollBody(body) {
   const lines = String(body || '').split(/\r?\n/);
   const blocks = [];
@@ -1188,7 +1195,7 @@ function paginateScrollBody(body) {
   const pages = [];
   let pageBuf = [];
   let charCount = 0;
-  const TARGET_CHARS = 760;
+  const TARGET_CHARS = 1000;
 
   for (const blk of blocks) {
     const tBlk = blk.trim();
@@ -1214,7 +1221,6 @@ function formatLocalYMD(d) {
   return `${y}-${m}-${day}`;
 }
 
-// Resta 3 horas al reloj local para que el día cambie a las 03:00 AM
 const dateKey = (offsetDays = 0) => {
   const d = new Date();
   d.setHours(d.getHours() - 3);
@@ -1326,7 +1332,6 @@ async function initApp() {
   const wk = getWeekKey();
   let rescued = false;
 
-  // --- RESCATE AUTOMÁTICO DE DATOS GUARDADOS EN "MAÑANA" POR EL DESFASE UTC ---
   if (state.daily && state.daily.date > today) {
     const futureDaily = { ...state.daily };
     const futureDate = futureDaily.date;
@@ -1359,7 +1364,6 @@ async function initApp() {
     }
     rescued = true;
   } else if (state.history && state.history[tomorrow]) {
-    // Si ya cambió de día pero quedó un registro huérfano en tomorrow
     const orphan = state.history[tomorrow];
     if (state.daily && state.daily.date === today) {
       state.daily.mins += orphan.mins || 0;
@@ -1410,7 +1414,6 @@ async function initApp() {
     if (!state.daily.missions || state.daily.missions.length === 0) {
       state.daily.missions = generateDailyMissions(today);
     } else {
-      // Migrar misión vieja "morning" a "scroll_complete" si está activa hoy
       state.daily.missions = state.daily.missions.map(m =>
         m.id === 'morning'
           ? { id: 'scroll_complete', label: 'Completar la lectura de un pergamino (100%)', xp: 40, attr: 'SAB' }
@@ -1818,7 +1821,6 @@ function renderAll() {
     bossBtn.textContent = 'Desafiar al Jefe Semanal';
   }
 
-  // Render Check-in Nocturno (minimizado vs expandido/edición)
   const chkMin = document.getElementById('checkin-minimized');
   const chkExp = document.getElementById('checkin-expanded');
   const chkBadge = document.getElementById('checkin-badge');
@@ -1997,7 +1999,7 @@ function renderAll() {
   }
 }
 
-// --- 7. GESTIÓN, IMPORTACIÓN .TXT Y LECTOR DE PERGAMINOS ---
+// --- 7. GESTIÓN, IMPORTACIÓN Y REEMPLAZO .TXT DE PERGAMINOS ---
 let editingScrollId = null;
 let standaloneReader = { scrollId: null, pages: [], pageIdx: 0 };
 let sessionReader = { scrollId: null, pages: [], pageIdx: 0 };
@@ -2022,6 +2024,10 @@ async function importScrollFiles(event) {
       const existing = state.scrolls.find(s => s.title.toLowerCase() === title.toLowerCase());
       if (existing) {
         existing.body = rawBody;
+        const newPages = paginateScrollBody(rawBody);
+        if ((existing.lastPage || 0) >= newPages.length) {
+          existing.lastPage = Math.max(0, newPages.length - 1);
+        }
         updated++;
       } else {
         state.scrolls.push({
@@ -2053,11 +2059,45 @@ async function importScrollFiles(event) {
   }
 }
 
+async function replaceScrollFromFile(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  try {
+    const text = await readFileAsTextUTF8(file);
+    const rawBody = text.trim();
+    if (!rawBody) {
+      alert('El archivo seleccionado está vacío.');
+      event.target.value = '';
+      return;
+    }
+
+    document.getElementById('scr-body').value = rawBody;
+
+    const titleInp = document.getElementById('scr-title');
+    if (!editingScrollId && !titleInp.value.trim()) {
+      const firstLine = rawBody.split(/\r?\n/)[0] || '';
+      const fallbackTitle = file.name.replace(/\.(txt|md)$/i, '').trim() || 'Pergamino sin título';
+      titleInp.value = firstLine.startsWith('# PERGAMINO:')
+        ? firstLine.replace('# PERGAMINO:', '').trim()
+        : fallbackTitle;
+    }
+
+    showToast(editingScrollId
+      ? 'Nuevo .txt cargado. Tocá "Guardar Pergamino" para reemplazar conservando tu avance.'
+      : 'Archivo .txt cargado en el editor.');
+  } catch (e) {
+    alert('No se pudo leer el archivo .txt seleccionado.');
+  }
+  event.target.value = '';
+}
+
 function openScrollEditor(scrollId) {
   editingScrollId = scrollId;
   const linkedSel = document.getElementById('scr-linked-deck');
   linkedSel.innerHTML = '<option value="">Ninguno</option>' +
     state.decks.map(d => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
+
+  const editHint = document.getElementById('scr-edit-hint');
 
   if (scrollId) {
     const scr = state.scrolls.find(s => s.id === scrollId);
@@ -2066,11 +2106,13 @@ function openScrollEditor(scrollId) {
     document.getElementById('scr-title').value = scr.title;
     document.getElementById('scr-linked-deck').value = scr.linkedDeckId || '';
     document.getElementById('scr-body').value = scr.body;
+    editHint.style.display = 'block';
   } else {
     document.getElementById('scroll-editor-title').textContent = '📜 Nuevo Pergamino';
     document.getElementById('scr-title').value = '';
     document.getElementById('scr-linked-deck').value = '';
     document.getElementById('scr-body').value = '';
+    editHint.style.display = 'none';
   }
 
   const card = document.getElementById('scroll-editor-card');
@@ -2095,12 +2137,25 @@ async function saveScroll() {
   if (!title) title = 'Pergamino sin título';
   if (!rawBody) { alert('El contenido del pergamino no puede estar vacío.'); return; }
 
-  if (editingScrollId) {
-    const scr = state.scrolls.find(s => s.id === editingScrollId);
+  const wasEditingId = editingScrollId;
+
+  if (wasEditingId) {
+    const scr = state.scrolls.find(s => s.id === wasEditingId);
     if (scr) {
       scr.title = title;
       scr.body = rawBody;
       scr.linkedDeckId = linkedDeckId;
+      // Conserva progressPct, rating, lastRead y readCount intactos; solo ajusta lastPage si sobra
+      const newPages = paginateScrollBody(rawBody);
+      if ((scr.lastPage || 0) >= newPages.length) {
+        scr.lastPage = Math.max(0, newPages.length - 1);
+      }
+      if (standaloneReader.scrollId === scr.id) {
+        standaloneReader.pages = newPages;
+        standaloneReader.pageIdx = Math.min(standaloneReader.pageIdx, newPages.length - 1);
+        document.getElementById('st-reader-title').textContent = scr.title;
+        renderStandalonePage();
+      }
     }
   } else {
     state.scrolls.push({
@@ -2119,7 +2174,7 @@ async function saveScroll() {
   closeScrollEditor();
   await saveState();
   renderAll();
-  showToast(`Pergamino "${title}" guardado`);
+  showToast(wasEditingId ? `Pergamino "${title}" actualizado (avance conservado)` : `Pergamino "${title}" guardado`);
 }
 
 async function deleteScroll(id) {
@@ -2542,7 +2597,6 @@ async function submitCheckin() {
       if (hab) grantedThisRun += awardXP(hab.xp, hab.attr, `Hábito: ${hab.name}`);
     });
   } else {
-    // Aplicar únicamente la diferencia de XP por atributo respecto al guardado anterior
     ['VIT', 'DIS', 'INT', 'SAB'].forEach(attr => {
       const diffBase = (newTotals[attr] || 0) - (oldTotals[attr] || 0);
       if (diffBase > 0) {
