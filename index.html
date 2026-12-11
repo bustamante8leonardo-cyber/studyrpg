@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
-  <title>StudyRPG v4.0</title>
+  <title>StudyRPG v4.1</title>
 
   <!-- KaTeX para renderizado rápido de ecuaciones LaTeX -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
@@ -172,7 +172,7 @@
       font-family: inherit;
     }
     textarea { min-height: 110px; user-select: text; }
-    /* Tracker de últimos 7 días */
+    /* Tracker de últimos 7 días interactivo */
     .week-grid {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
@@ -186,10 +186,16 @@
       padding: 6px 2px;
       text-align: center;
       font-size: 0.72rem;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.2s;
     }
+    .day-cell:active { transform: scale(0.95); }
     .day-cell.today {
       border-color: var(--primary);
       box-shadow: 0 0 0 1px var(--primary);
+    }
+    .day-cell.inspected {
+      outline: 2px solid #fff;
     }
     .day-cell.complete {
       background: rgba(34, 197, 94, 0.16);
@@ -202,6 +208,14 @@
     .day-cell .d-name { color: var(--muted); font-weight: 700; text-transform: uppercase; font-size: 0.65rem; }
     .day-cell .d-icon { font-size: 1rem; margin: 3px 0; }
     .day-cell .d-mins { color: var(--muted); font-size: 0.65rem; }
+    .day-detail-drawer {
+      background: var(--bg);
+      border: 1px solid var(--primary);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 0.84rem;
+    }
     .check-row {
       display: flex;
       align-items: center;
@@ -266,9 +280,9 @@
       user-select: text;
       overflow-x: auto;
     }
-    /* E-Reader de Pergaminos */
+    /* E-Reader de Pergaminos con altura mínima fija (Variante A) */
     .reader-page {
-      min-height: 230px;
+      min-height: 340px;
       background: var(--bg);
       border: 1px solid var(--surface-2);
       border-radius: 12px;
@@ -285,6 +299,11 @@
       font-size: 1.12rem;
       border-bottom: 1px solid var(--surface-2);
       padding-bottom: 6px;
+    }
+    .reader-page h5 {
+      margin: 12px 0 6px 0;
+      color: var(--warning);
+      font-size: 1rem;
     }
     .reader-page ul {
       margin: 8px 0;
@@ -450,13 +469,14 @@
       </div>
     </div>
 
-    <!-- TRACKER DE LOS ÚLTIMOS 7 DÍAS -->
+    <!-- TRACKER DE LOS ÚLTIMOS 7 DÍAS CON DETALLE DESPLEGABLE -->
     <div class="card">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <h3 style="margin:0; font-size:1rem;">Últimos 7 días</h3>
-        <span style="font-size:0.75rem; color:var(--muted);">✅ Completo · 🔥 Activo</span>
+        <span style="font-size:0.75rem; color:var(--muted);">Tocá un día para ver detalle</span>
       </div>
       <div class="week-grid" id="week-tracker"></div>
+      <div id="week-day-detail" class="day-detail-drawer" style="display:none;"></div>
     </div>
 
     <div class="card">
@@ -478,42 +498,57 @@
       <button class="primary" style="margin-top:12px;" onclick="switchTab('estudiar')">Empezar a estudiar</button>
     </div>
 
-    <!-- CHECK-IN NOCTURNO -->
+    <!-- CHECK-IN NOCTURNO COLAPSABLE Y EDITABLE -->
     <div class="card" id="checkin-card">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h3>Check-in Nocturno</h3>
-        <span id="checkin-badge" style="font-size:0.8rem; color:var(--warning);">Pendiente</span>
+      <!-- Vista minimizada cuando ya está guardado -->
+      <div id="checkin-minimized" style="display:none; justify-content:space-between; align-items:center; gap:8px;">
+        <div>
+          <strong style="color:var(--success);">✅ Check-in Nocturno</strong>
+          <div style="font-size:0.82rem; color:var(--muted);" id="checkin-min-summary">Completado hoy</div>
+        </div>
+        <button class="chip" style="flex:0; min-height:38px;" onclick="openCheckinEdit()">Editar</button>
       </div>
-      <p>Completá tu cierre del día para sumar VIT, DIS y asegurar tu racha.</p>
 
-      <label class="check-row">
-        <span>😴 Dormí más de 6 horas <small style="color:var(--success);">(+50 VIT)</small></span>
-        <input type="checkbox" id="chk-sleep6" onchange="toggleSleepBonus()" />
-      </label>
+      <!-- Formulario expandido -->
+      <div id="checkin-expanded">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3>Check-in Nocturno</h3>
+          <span id="checkin-badge" style="font-size:0.8rem; color:var(--warning);">Pendiente</span>
+        </div>
+        <p>Completá tu cierre del día para sumar VIT, DIS y asegurar tu racha.</p>
 
-      <label class="check-row" id="row-sleep75" style="display:none; margin-left:14px;">
-        <span>✨ Bono: Dormí +7.5 horas <small style="color:var(--success);">(+20 VIT)</small></span>
-        <input type="checkbox" id="chk-sleep75" />
-      </label>
+        <label class="check-row">
+          <span>😴 Dormí más de 6 horas <small style="color:var(--success);">(+50 VIT)</small></span>
+          <input type="checkbox" id="chk-sleep6" onchange="toggleSleepBonus()" />
+        </label>
 
-      <label class="check-row">
-        <span>🏋️ Entrenamiento realizado <small style="color:var(--success);">(+60 VIT)</small></span>
-        <input type="checkbox" id="chk-train" />
-      </label>
+        <label class="check-row" id="row-sleep75" style="display:none; margin-left:14px;">
+          <span>✨ Bono: Dormí +7.5 horas <small style="color:var(--success);">(+20 VIT)</small></span>
+          <input type="checkbox" id="chk-sleep75" />
+        </label>
 
-      <label class="check-row">
-        <span>📵 Celular principal &lt; 5 hs <small style="color:var(--warning);">(+80 DIS)</small></span>
-        <input type="checkbox" id="chk-phone5" onchange="togglePhoneBonus()" />
-      </label>
+        <label class="check-row">
+          <span>🏋️ Entrenamiento realizado <small style="color:var(--success);">(+60 VIT)</small></span>
+          <input type="checkbox" id="chk-train" />
+        </label>
 
-      <label class="check-row" id="row-phone3" style="display:none; margin-left:14px;">
-        <span>🏆 Bono: Celular principal &lt; 3 hs <small style="color:var(--warning);">(+40 DIS)</small></span>
-        <input type="checkbox" id="chk-phone3" />
-      </label>
+        <label class="check-row">
+          <span>📵 Celular principal &lt; 5 hs <small style="color:var(--warning);">(+80 DIS)</small></span>
+          <input type="checkbox" id="chk-phone5" onchange="togglePhoneBonus()" />
+        </label>
 
-      <div id="custom-habits-checkin"></div>
+        <label class="check-row" id="row-phone3" style="display:none; margin-left:14px;">
+          <span>🏆 Bono: Celular principal &lt; 3 hs <small style="color:var(--warning);">(+40 DIS)</small></span>
+          <input type="checkbox" id="chk-phone3" />
+        </label>
 
-      <button class="success" style="width:100%; margin-top:8px;" id="btn-save-checkin" onclick="submitCheckin()">Guardar Cierre del Día</button>
+        <div id="custom-habits-checkin"></div>
+
+        <div class="row" style="margin-top:8px;">
+          <button class="success" id="btn-save-checkin" onclick="submitCheckin()">Guardar Cierre del Día</button>
+          <button id="btn-cancel-checkin-edit" style="display:none; flex:0;" onclick="cancelCheckinEdit()">Cancelar</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -737,8 +772,8 @@
           <option value="">Ninguno</option>
         </select>
 
-        <label style="font-size:0.8rem; color:var(--muted);">Contenido (separá párrafos con línea en blanco; soporta ## subtítulos, - listas y LaTeX $...$ / $$...$$)</label>
-        <textarea id="scr-body" style="min-height:170px;" placeholder="# PERGAMINO: Mec2 Cap 2&#10;&#10;## Tensor de Tensiones&#10;El estado tensional en un punto queda definido por el tensor simétrico $\underline{\sigma}$ de $6$ componentes independientes.&#10;&#10;En coordenadas principales:&#10;$$\underline{\sigma} = \begin{pmatrix} \sigma_I & 0 & 0 \\ 0 & \sigma_{II} & 0 \\ 0 & 0 & \sigma_{III} \end{pmatrix}$$"></textarea>
+        <label style="font-size:0.8rem; color:var(--muted);">Contenido (separá párrafos con línea en blanco; soporta ## y ### subtítulos, - listas y LaTeX $...$ / $$...$$)</label>
+        <textarea id="scr-body" style="min-height:170px;" placeholder="# PERGAMINO: Mec2 Cap 2&#10;&#10;## Tensor de Tensiones&#10;El estado tensional en un punto queda definido por el tensor simétrico $\underline{\sigma}$ de $6$ componentes independientes."></textarea>
 
         <div class="row">
           <button class="success" onclick="saveScroll()">Guardar Pergamino</button>
@@ -984,7 +1019,7 @@
       <button class="danger" style="width:100%;" onclick="resetProgress()">Reiniciar avance (conservar biblioteca)</button>
     </div>
 
-    <div class="version-footer">StudyRPG · Versión 4.0 (Importación .txt)</div>
+    <div class="version-footer">StudyRPG · Versión 4.1 (Hora Local 03:00 AM)</div>
   </section>
 </main>
 
@@ -1072,6 +1107,7 @@ function setMathContent(el, rawText) {
   renderKatexInElement(wrapper);
 }
 
+// Formatea un bloque de Pergamino (##, ###, **negritas**, listas - y LaTeX)
 function formatScrollPageHtml(rawBlock) {
   const lines = rawBlock.split(/\r?\n/);
   let html = '';
@@ -1085,11 +1121,14 @@ function formatScrollPageHtml(rawBlock) {
 
   for (const line of lines) {
     const trimmed = line.trim();
-    if (!trimmed) {
+    if (!trimmed || /^[-*_]{3,}$/.test(trimmed)) {
       if (inList) { html += '</ul>'; inList = false; }
       continue;
     }
-    if (trimmed.startsWith('## ')) {
+    if (trimmed.startsWith('### ')) {
+      if (inList) { html += '</ul>'; inList = false; }
+      html += `<h5>${formatInline(trimmed.slice(4))}</h5>`;
+    } else if (trimmed.startsWith('## ')) {
       if (inList) { html += '</ul>'; inList = false; }
       html += `<h4>${formatInline(trimmed.slice(3))}</h4>`;
     } else if (trimmed.startsWith('# ')) {
@@ -1117,6 +1156,7 @@ function setRichScrollContent(el, rawBlock) {
   renderKatexInElement(wrapper);
 }
 
+// Paginación (+30% de capacidad por página y salto solo en ## o #)
 function paginateScrollBody(body) {
   const lines = String(body || '').split(/\r?\n/);
   const blocks = [];
@@ -1126,14 +1166,17 @@ function paginateScrollBody(body) {
   for (const line of lines) {
     const t = line.trim();
     if (t.startsWith('# PERGAMINO:')) continue;
+    if (/^[-*_]{3,}$/.test(t)) continue;
 
     const ddMatches = (t.match(/\$\$/g) || []).length;
     if (ddMatches % 2 === 1) inDisplayMath = !inDisplayMath;
 
+    const isMajorHeading = !inDisplayMath && (t.startsWith('## ') || t.startsWith('# '));
+
     if (!inDisplayMath && t === '' && current.length > 0) {
       blocks.push(current.join('\n'));
       current = [];
-    } else if (!inDisplayMath && (t.startsWith('## ') || t.startsWith('# ')) && current.length > 0) {
+    } else if (isMajorHeading && current.length > 0) {
       blocks.push(current.join('\n'));
       current = [line];
     } else {
@@ -1145,11 +1188,12 @@ function paginateScrollBody(body) {
   const pages = [];
   let pageBuf = [];
   let charCount = 0;
-  const TARGET_CHARS = 580;
+  const TARGET_CHARS = 760;
 
   for (const blk of blocks) {
-    const startsWithHeading = blk.trim().startsWith('## ') || blk.trim().startsWith('# ');
-    if (pageBuf.length > 0 && (charCount + blk.length > TARGET_CHARS || startsWithHeading)) {
+    const tBlk = blk.trim();
+    const startsWithMajor = tBlk.startsWith('## ') || tBlk.startsWith('# ');
+    if (pageBuf.length > 0 && (charCount + blk.length > TARGET_CHARS || startsWithMajor)) {
       pages.push(pageBuf.join('\n\n'));
       pageBuf = [blk];
       charCount = blk.length;
@@ -1162,18 +1206,28 @@ function paginateScrollBody(body) {
   return pages.length > 0 ? pages : ['(Este pergamino todavía no tiene contenido.)'];
 }
 
-// --- 3. UTILIDADES DE FECHA Y ESTADO ---
+// --- 3. UTILIDADES DE FECHA LOCAL CON CORTE A LAS 03:00 AM ---
+function formatLocalYMD(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+// Resta 3 horas al reloj local para que el día cambie a las 03:00 AM
 const dateKey = (offsetDays = 0) => {
   const d = new Date();
+  d.setHours(d.getHours() - 3);
   d.setDate(d.getDate() + offsetDays);
-  return d.toISOString().slice(0, 10);
+  return formatLocalYMD(d);
 };
 
 const getWeekKey = () => {
   const d = new Date();
+  d.setHours(d.getHours() - 3);
   const day = d.getDay() || 7;
   d.setDate(d.getDate() - day + 1);
-  return d.toISOString().slice(0, 10);
+  return formatLocalYMD(d);
 };
 
 let state = {
@@ -1188,8 +1242,9 @@ let state = {
   weekly: { weekKey: getWeekKey(), mins: 0, bossDefeated: false, totalBossWins: 0 },
   cosmetics: { avatar: '🧙‍♂️', theme: 'default' },
   daily: {
-    date: dateKey(0), mins: 0, cards: 0, cardXp: 0,
-    morningStudy: false, checkinDone: false, missions: [], claimedMissions: []
+    date: dateKey(0), mins: 0, cards: 0, cardXp: 0, xpEarned: 0,
+    scrollCompleted: false, checkinDone: false, checkinSnapshot: null,
+    missions: [], claimedMissions: []
   },
   lastBackup: null,
   snapIndex: 0
@@ -1199,7 +1254,7 @@ function generateDailyMissions(today) {
   const pool = [
     { id: 'cards20', label: 'Repasar 20 tarjetas hoy', xp: 40, attr: 'INT' },
     { id: 'focus60', label: 'Acumular 60 min de enfoque', xp: 50, attr: 'INT' },
-    { id: 'morning', label: 'Estudiar antes de las 13:00', xp: 40, attr: 'DIS' },
+    { id: 'scroll_complete', label: 'Completar la lectura de un pergamino (100%)', xp: 40, attr: 'SAB' },
     { id: 'review_sab', label: 'Completar el Check-in Nocturno', xp: 35, attr: 'SAB' }
   ];
   const seed = today.split('-').reduce((a, b) => a + parseInt(b, 10), 0);
@@ -1210,12 +1265,30 @@ function generateDailyMissions(today) {
   ];
 }
 
+function getDailyXpTotal(dKey) {
+  if (dKey === state.daily?.date && typeof state.daily.xpEarned === 'number') {
+    return state.daily.xpEarned;
+  }
+  if (state.history?.[dKey] && typeof state.history[dKey].xp === 'number') {
+    return state.history[dKey].xp;
+  }
+  return state.events
+    .filter(e => e.date === dKey)
+    .reduce((acc, e) => acc + (e.xp || 0), 0);
+}
+
 function syncTodayHistory() {
   if (!state.daily || !state.daily.date) return;
+  if (typeof state.daily.xpEarned !== 'number') {
+    state.daily.xpEarned = state.events
+      .filter(e => e.date === state.daily.date)
+      .reduce((acc, e) => acc + (e.xp || 0), 0);
+  }
   state.history = state.history || {};
   state.history[state.daily.date] = {
     mins: state.daily.mins || 0,
     cards: state.daily.cards || 0,
+    xp: state.daily.xpEarned || 0,
     checkin: !!state.daily.checkinDone
   };
   const keys = Object.keys(state.history).sort();
@@ -1249,7 +1322,60 @@ async function initApp() {
 
   const today = dateKey(0);
   const yesterday = dateKey(-1);
+  const tomorrow = dateKey(1);
   const wk = getWeekKey();
+  let rescued = false;
+
+  // --- RESCATE AUTOMÁTICO DE DATOS GUARDADOS EN "MAÑANA" POR EL DESFASE UTC ---
+  if (state.daily && state.daily.date > today) {
+    const futureDaily = { ...state.daily };
+    const futureDate = futureDaily.date;
+    const prevTodayHist = state.history?.[today] || { mins: 0, cards: 0, xp: 0, checkin: false };
+    const prevTodayEventsXp = state.events
+      .filter(e => e.date === today)
+      .reduce((acc, e) => acc + (e.xp || 0), 0);
+
+    state.daily = {
+      date: today,
+      mins: (prevTodayHist.mins || 0) + (futureDaily.mins || 0),
+      cards: (prevTodayHist.cards || 0) + (futureDaily.cards || 0),
+      cardXp: futureDaily.cardXp || 0,
+      xpEarned: Math.max(prevTodayHist.xp || 0, prevTodayEventsXp) + (futureDaily.xpEarned || futureDaily.mins * 2 || 0),
+      scrollCompleted: !!futureDaily.scrollCompleted,
+      checkinDone: !!(prevTodayHist.checkin || futureDaily.checkinDone),
+      checkinSnapshot: futureDaily.checkinSnapshot || null,
+      missions: generateDailyMissions(today),
+      claimedMissions: (futureDaily.claimedMissions || []).map(id => id === 'morning' ? 'scroll_complete' : id)
+    };
+
+    state.events.forEach(e => {
+      if (e.date === futureDate) e.date = today;
+    });
+    if (state.history && state.history[futureDate]) {
+      delete state.history[futureDate];
+    }
+    if (state.streak.lastActiveDate === futureDate) {
+      state.streak.lastActiveDate = today;
+    }
+    rescued = true;
+  } else if (state.history && state.history[tomorrow]) {
+    // Si ya cambió de día pero quedó un registro huérfano en tomorrow
+    const orphan = state.history[tomorrow];
+    if (state.daily && state.daily.date === today) {
+      state.daily.mins += orphan.mins || 0;
+      state.daily.cards += orphan.cards || 0;
+      state.daily.xpEarned = (state.daily.xpEarned || 0) + (orphan.xp || 0);
+      if (orphan.checkin) state.daily.checkinDone = true;
+    }
+    state.events.forEach(e => {
+      if (e.date === tomorrow) e.date = today;
+    });
+    delete state.history[tomorrow];
+    if (state.streak.lastActiveDate === tomorrow) {
+      state.streak.lastActiveDate = today;
+    }
+    rescued = true;
+  }
 
   if (state.streak.shieldWeek !== wk) {
     state.streak.shieldWeek = wk;
@@ -1274,18 +1400,30 @@ async function initApp() {
 
   if (!state.daily || state.daily.date !== today) {
     state.daily = {
-      date: today, mins: 0, cards: 0, cardXp: 0,
-      morningStudy: false, checkinDone: false,
+      date: today, mins: 0, cards: 0, cardXp: 0, xpEarned: 0,
+      scrollCompleted: false, checkinDone: false, checkinSnapshot: null,
       missions: generateDailyMissions(today), claimedMissions: []
     };
     syncTodayHistory();
     await saveState();
-  } else if (!state.daily.missions || state.daily.missions.length === 0) {
-    state.daily.missions = generateDailyMissions(today);
-    syncTodayHistory();
-    await saveState();
   } else {
+    if (!state.daily.missions || state.daily.missions.length === 0) {
+      state.daily.missions = generateDailyMissions(today);
+    } else {
+      // Migrar misión vieja "morning" a "scroll_complete" si está activa hoy
+      state.daily.missions = state.daily.missions.map(m =>
+        m.id === 'morning'
+          ? { id: 'scroll_complete', label: 'Completar la lectura de un pergamino (100%)', xp: 40, attr: 'SAB' }
+          : m
+      );
+    }
     syncTodayHistory();
+    if (rescued) {
+      evaluateMinimumDay();
+      checkMissions();
+      await saveState();
+      showToast('✅ Progreso sincronizado con la hora local');
+    }
   }
 
   applyTheme(state.cosmetics.theme);
@@ -1331,16 +1469,19 @@ function getRankTitle(lvl) {
 }
 
 function awardXP(baseAmount, attr, reason, meta = {}) {
-  if (baseAmount <= 0) return;
+  if (baseAmount <= 0) return 0;
   let mult = getStreakMultiplier();
   if (hasActiveDebuff()) mult *= 0.8;
   const finalAmount = Math.max(1, Math.round(baseAmount * mult));
 
   state.xp.total += finalAmount;
   state.xp[attr] = (state.xp[attr] || 0) + finalAmount;
+  state.daily.xpEarned = (state.daily.xpEarned || 0) + finalAmount;
+
   state.events.unshift({ date: dateKey(0), text: reason, xp: finalAmount, attr, ...meta });
   if (state.events.length > 15) state.events.length = 15;
   showToast(`+${finalAmount} XP (${attr}) · ${reason}`);
+  return finalAmount;
 }
 
 async function deleteEvent(idx) {
@@ -1352,6 +1493,7 @@ async function deleteEvent(idx) {
   state.xp[ev.attr] = Math.max(0, (state.xp[ev.attr] || 0) - ev.xp);
 
   if (ev.date === dateKey(0)) {
+    state.daily.xpEarned = Math.max(0, (state.daily.xpEarned || 0) - ev.xp);
     if (ev.mins) {
       state.daily.mins = Math.max(0, state.daily.mins - ev.mins);
       state.weekly.mins = Math.max(0, (state.weekly.mins || 0) - ev.mins);
@@ -1360,6 +1502,8 @@ async function deleteEvent(idx) {
       state.daily.cards = Math.max(0, state.daily.cards - ev.cards);
       state.daily.cardXp = Math.max(0, state.daily.cardXp - ev.xp);
     }
+  } else if (state.history?.[ev.date]) {
+    state.history[ev.date].xp = Math.max(0, (state.history[ev.date].xp || 0) - ev.xp);
   }
 
   state.events.splice(idx, 1);
@@ -1382,10 +1526,11 @@ async function resetProgress() {
   state.weekly = { weekKey: wk, mins: 0, bossDefeated: false, totalBossWins: 0 };
   state.cosmetics = { avatar: '🧙‍♂️', theme: 'default' };
   state.daily = {
-    date: today, mins: 0, cards: 0, cardXp: 0,
-    morningStudy: false, checkinDone: false,
+    date: today, mins: 0, cards: 0, cardXp: 0, xpEarned: 0,
+    scrollCompleted: false, checkinDone: false, checkinSnapshot: null,
     missions: generateDailyMissions(today), claimedMissions: []
   };
+  checkinEditing = false;
 
   state.decks.forEach(d => {
     d.cards.forEach(c => {
@@ -1435,7 +1580,7 @@ function checkMissions() {
     if (m.id === 'min_day') completed = state.daily.mins >= 20 && state.daily.checkinDone;
     if (m.id === 'cards20') completed = state.daily.cards >= 20;
     if (m.id === 'focus60') completed = state.daily.mins >= 60;
-    if (m.id === 'morning') completed = state.daily.morningStudy;
+    if (m.id === 'scroll_complete') completed = !!state.daily.scrollCompleted;
     if (m.id === 'review_sab') completed = state.daily.checkinDone;
 
     if (completed) {
@@ -1478,7 +1623,9 @@ async function selectTheme(themeId) {
   renderAll();
 }
 
-// --- 6. NAVEGACIÓN, MEDIDOR DE ESPACIO Y RENDER ---
+// --- 6. NAVEGACIÓN, TRACKER INTERACTIVO, MEDIDOR DE ESPACIO Y RENDER ---
+let inspectedDayKey = null;
+
 function switchTab(tabName) {
   document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
@@ -1531,9 +1678,16 @@ async function updateStorageMeter() {
   }
 }
 
+function inspectWeekDay(dKey) {
+  inspectedDayKey = inspectedDayKey === dKey ? null : dKey;
+  renderWeekTracker();
+}
+
 function renderWeekTracker() {
   const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  const fullDayNames = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   const container = document.getElementById('week-tracker');
+  const detailEl = document.getElementById('week-day-detail');
   let html = '';
 
   for (let offset = -6; offset <= 0; offset++) {
@@ -1556,19 +1710,43 @@ function renderWeekTracker() {
 
     let cls = 'day-cell';
     if (isToday) cls += ' today';
+    if (inspectedDayKey === dKey) cls += ' inspected';
     if (isComplete) cls += ' complete';
     else if (isPartial) cls += ' partial';
 
     const icon = isComplete ? '✅' : (isPartial ? '🔥' : '·');
     const subLabel = mins > 0 ? `${mins}m` : `${dayNum}`;
 
-    html += `<div class="${cls}">
+    html += `<div class="${cls}" onclick="inspectWeekDay('${dKey}')">
       <div class="d-name">${dayName}</div>
       <div class="d-icon">${icon}</div>
       <div class="d-mins">${subLabel}</div>
     </div>`;
   }
   container.innerHTML = html;
+
+  if (!inspectedDayKey) {
+    detailEl.style.display = 'none';
+    return;
+  }
+
+  const dObj = new Date(inspectedDayKey + 'T12:00:00');
+  const labelFecha = `${fullDayNames[dObj.getDay()]} ${dObj.getDate()}/${dObj.getMonth() + 1}`;
+  const hist = state.history?.[inspectedDayKey] || { mins: 0, cards: 0, checkin: false };
+  const xpDay = getDailyXpTotal(inspectedDayKey);
+
+  detailEl.style.display = 'block';
+  detailEl.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <strong style="color:var(--primary);">📅 ${labelFecha}${inspectedDayKey === dateKey(0) ? ' (Hoy)' : ''}</strong>
+      <span style="font-size:0.78rem; color:var(--muted);">${hist.checkin ? '✅ Check-in hecho' : '⏳ Sin check-in'}</span>
+    </div>
+    <div style="display:flex; justify-content:space-between; gap:8px; font-size:0.85rem;">
+      <span>⏱️ <strong>${hist.mins || 0} min</strong></span>
+      <span>🃏 <strong>${hist.cards || 0} tarj.</strong></span>
+      <span>✨ <strong style="color:var(--success);">+${xpDay} XP</strong></span>
+    </div>
+  `;
 }
 
 function getScrollRatingMeta(rating) {
@@ -1640,19 +1818,12 @@ function renderAll() {
     bossBtn.textContent = 'Desafiar al Jefe Semanal';
   }
 
+  // Render Check-in Nocturno (minimizado vs expandido/edición)
+  const chkMin = document.getElementById('checkin-minimized');
+  const chkExp = document.getElementById('checkin-expanded');
   const chkBadge = document.getElementById('checkin-badge');
   const btnChk = document.getElementById('btn-save-checkin');
-  if (state.daily.checkinDone) {
-    chkBadge.textContent = 'Completado hoy ✅';
-    chkBadge.style.color = 'var(--success)';
-    btnChk.disabled = true;
-    btnChk.textContent = 'Cierre del día guardado';
-  } else {
-    chkBadge.textContent = 'Pendiente';
-    chkBadge.style.color = 'var(--warning)';
-    btnChk.disabled = false;
-    btnChk.textContent = 'Guardar Cierre del Día';
-  }
+  const btnCancelEdit = document.getElementById('btn-cancel-checkin-edit');
 
   document.getElementById('custom-habits-checkin').innerHTML = state.customHabits.map(h =>
     `<label class="check-row">
@@ -1660,6 +1831,31 @@ function renderAll() {
       <input type="checkbox" class="custom-hab-chk" data-id="${h.id}" />
     </label>`
   ).join('');
+
+  if (state.daily.checkinDone && !checkinEditing) {
+    chkMin.style.display = 'flex';
+    chkExp.style.display = 'none';
+    const snapXp = state.daily.checkinSnapshot?.totalXp;
+    document.getElementById('checkin-min-summary').textContent =
+      typeof snapXp === 'number' ? `Completado hoy (+${snapXp} XP)` : 'Completado hoy';
+  } else {
+    chkMin.style.display = 'none';
+    chkExp.style.display = 'block';
+    if (checkinEditing) {
+      chkBadge.textContent = 'Editando';
+      chkBadge.style.color = 'var(--primary)';
+      btnChk.disabled = false;
+      btnChk.textContent = 'Guardar Cambios';
+      btnCancelEdit.style.display = 'inline-flex';
+      populateCheckinFromSnapshot();
+    } else {
+      chkBadge.textContent = 'Pendiente';
+      chkBadge.style.color = 'var(--warning)';
+      btnChk.disabled = false;
+      btnChk.textContent = 'Guardar Cierre del Día';
+      btnCancelEdit.style.display = 'none';
+    }
+  }
 
   document.getElementById('custom-habits-list').innerHTML = state.customHabits.length === 0
     ? '<p style="font-size:0.85rem;">Todavía no creaste hábitos personalizados.</p>'
@@ -1991,6 +2187,11 @@ async function rateStandaloneScroll(rating) {
   scr.lastRead = dateKey(0);
   scr.readCount = (scr.readCount || 0) + 1;
 
+  if (pct >= 100) {
+    state.daily.scrollCompleted = true;
+    checkMissions();
+  }
+
   closeStandaloneReader();
   await saveState();
   renderAll();
@@ -2247,7 +2448,9 @@ async function deleteEditedCard() {
   showToast('Tarjeta eliminada');
 }
 
-// --- 9. CHECK-IN Y HÁBITOS ---
+// --- 9. CHECK-IN NOCTURNO COLAPSABLE, EDITABLE Y HÁBITOS ---
+let checkinEditing = false;
+
 function toggleSleepBonus() {
   const checked = document.getElementById('chk-sleep6').checked;
   document.getElementById('row-sleep75').style.display = checked ? 'flex' : 'none';
@@ -2260,29 +2463,118 @@ function togglePhoneBonus() {
   if (!checked) document.getElementById('chk-phone3').checked = false;
 }
 
+function openCheckinEdit() {
+  checkinEditing = true;
+  renderAll();
+}
+
+function cancelCheckinEdit() {
+  checkinEditing = false;
+  renderAll();
+}
+
+function populateCheckinFromSnapshot() {
+  const snap = state.daily.checkinSnapshot;
+  if (!snap) return;
+  document.getElementById('chk-sleep6').checked = !!snap.sleep6;
+  document.getElementById('row-sleep75').style.display = snap.sleep6 ? 'flex' : 'none';
+  document.getElementById('chk-sleep75').checked = !!(snap.sleep6 && snap.sleep75);
+  document.getElementById('chk-train').checked = !!snap.train;
+  document.getElementById('chk-phone5').checked = !!snap.phone5;
+  document.getElementById('row-phone3').style.display = snap.phone5 ? 'flex' : 'none';
+  document.getElementById('chk-phone3').checked = !!(snap.phone5 && snap.phone3);
+
+  const customSet = new Set(snap.customIds || []);
+  document.querySelectorAll('.custom-hab-chk').forEach(el => {
+    el.checked = customSet.has(el.dataset.id);
+  });
+}
+
+function computeCheckinAttrTotals(sel) {
+  const totals = { VIT: 0, DIS: 0, INT: 0, SAB: 0 };
+  if (sel.sleep6) totals.VIT += 50;
+  if (sel.sleep6 && sel.sleep75) totals.VIT += 20;
+  if (sel.train) totals.VIT += 60;
+  if (sel.phone5) totals.DIS += 80;
+  if (sel.phone5 && sel.phone3) totals.DIS += 40;
+
+  (sel.customIds || []).forEach(id => {
+    const hab = state.customHabits.find(h => h.id === id);
+    if (hab) totals[hab.attr] = (totals[hab.attr] || 0) + hab.xp;
+  });
+  return totals;
+}
+
 async function submitCheckin() {
-  if (state.daily.checkinDone) return;
+  const isEdit = state.daily.checkinDone && checkinEditing;
+  if (state.daily.checkinDone && !checkinEditing) return;
+
   const sleep6 = document.getElementById('chk-sleep6').checked;
-  const sleep75 = document.getElementById('chk-sleep75').checked;
+  const sleep75 = sleep6 && document.getElementById('chk-sleep75').checked;
   const train = document.getElementById('chk-train').checked;
   const phone5 = document.getElementById('chk-phone5').checked;
-  const phone3 = document.getElementById('chk-phone3').checked;
+  const phone3 = phone5 && document.getElementById('chk-phone3').checked;
+  const customIds = Array.from(document.querySelectorAll('.custom-hab-chk:checked')).map(el => el.dataset.id);
 
-  state.debuffs.badSleepDays = sleep6 ? 0 : state.debuffs.badSleepDays + 1;
-  state.debuffs.badPhoneDays = phone5 ? 0 : state.debuffs.badPhoneDays + 1;
+  const prevSnap = isEdit ? state.daily.checkinSnapshot : null;
+  const baseBadSleep = prevSnap ? (prevSnap.prevBadSleepDays ?? 0) : state.debuffs.badSleepDays;
+  const baseBadPhone = prevSnap ? (prevSnap.prevBadPhoneDays ?? 0) : state.debuffs.badPhoneDays;
 
-  if (sleep6) awardXP(50, 'VIT', 'Dormir +6 horas');
-  if (sleep6 && sleep75) awardXP(20, 'VIT', 'Bono sueño +7.5 hs');
-  if (train) awardXP(60, 'VIT', 'Entrenamiento realizado');
-  if (phone5) awardXP(80, 'DIS', 'Celular principal < 5 hs');
-  if (phone5 && phone3) awardXP(40, 'DIS', 'Bono celular < 3 hs');
+  state.debuffs.badSleepDays = sleep6 ? 0 : baseBadSleep + 1;
+  state.debuffs.badPhoneDays = phone5 ? 0 : baseBadPhone + 1;
 
-  document.querySelectorAll('.custom-hab-chk:checked').forEach(el => {
-    const hab = state.customHabits.find(h => h.id === el.dataset.id);
-    if (hab) awardXP(hab.xp, hab.attr, `Hábito: ${hab.name}`);
-  });
+  const newSel = { sleep6, sleep75, train, phone5, phone3, customIds };
+  const newTotals = computeCheckinAttrTotals(newSel);
+  const oldTotals = prevSnap
+    ? (prevSnap.attrTotals || computeCheckinAttrTotals(prevSnap))
+    : { VIT: 0, DIS: 0, INT: 0, SAB: 0 };
+
+  let grantedThisRun = 0;
+
+  if (!isEdit) {
+    if (sleep6) grantedThisRun += awardXP(50, 'VIT', 'Dormir +6 horas');
+    if (sleep75) grantedThisRun += awardXP(20, 'VIT', 'Bono sueño +7.5 hs');
+    if (train) grantedThisRun += awardXP(60, 'VIT', 'Entrenamiento realizado');
+    if (phone5) grantedThisRun += awardXP(80, 'DIS', 'Celular principal < 5 hs');
+    if (phone3) grantedThisRun += awardXP(40, 'DIS', 'Bono celular < 3 hs');
+    customIds.forEach(id => {
+      const hab = state.customHabits.find(h => h.id === id);
+      if (hab) grantedThisRun += awardXP(hab.xp, hab.attr, `Hábito: ${hab.name}`);
+    });
+  } else {
+    // Aplicar únicamente la diferencia de XP por atributo respecto al guardado anterior
+    ['VIT', 'DIS', 'INT', 'SAB'].forEach(attr => {
+      const diffBase = (newTotals[attr] || 0) - (oldTotals[attr] || 0);
+      if (diffBase > 0) {
+        grantedThisRun += awardXP(diffBase, attr, 'Ajuste Check-in');
+      } else if (diffBase < 0) {
+        let mult = getStreakMultiplier();
+        if (hasActiveDebuff()) mult *= 0.8;
+        const deduct = Math.max(1, Math.round(Math.abs(diffBase) * mult));
+        state.xp.total = Math.max(0, state.xp.total - deduct);
+        state.xp[attr] = Math.max(0, (state.xp[attr] || 0) - deduct);
+        state.daily.xpEarned = Math.max(0, (state.daily.xpEarned || 0) - deduct);
+        grantedThisRun -= deduct;
+      }
+    });
+    if (grantedThisRun < 0) {
+      showToast(`Check-in actualizado (${grantedThisRun} XP ajustados)`);
+    } else if (grantedThisRun === 0) {
+      showToast('Check-in actualizado');
+    }
+  }
+
+  const prevTotalXp = prevSnap && typeof prevSnap.totalXp === 'number' ? prevSnap.totalXp : 0;
+  state.daily.checkinSnapshot = {
+    ...newSel,
+    attrTotals: newTotals,
+    totalXp: Math.max(0, prevTotalXp + grantedThisRun),
+    prevBadSleepDays: baseBadSleep,
+    prevBadPhoneDays: baseBadPhone
+  };
 
   state.daily.checkinDone = true;
+  checkinEditing = false;
   evaluateMinimumDay();
   checkMissions();
   await saveState();
@@ -2493,6 +2785,9 @@ async function submitScrollRating(rating, goToLinkedDeck) {
     scr.rating = rating;
     scr.lastRead = dateKey(0);
     scr.readCount = (scr.readCount || 0) + 1;
+    if (pct >= 100) {
+      state.daily.scrollCompleted = true;
+    }
   }
 
   if (timer.running && timer.type === 'stopwatch') {
@@ -2501,14 +2796,13 @@ async function submitScrollRating(rating, goToLinkedDeck) {
     if (mins >= 1) {
       state.daily.mins += mins;
       state.weekly.mins = (state.weekly.mins || 0) + mins;
-      if (new Date().getHours() < 13) state.daily.morningStudy = true;
       awardXP(mins * 2, 'INT', `Lectura Pergamino (${mins} min)`, { mins });
       if (state.daily.mins >= 120 && state.daily.mins - mins < 120) awardXP(60, 'INT', 'Meta diaria +2 hs');
-      evaluateMinimumDay();
-      checkMissions();
     }
   }
 
+  evaluateMinimumDay();
+  checkMissions();
   await saveState();
   finishSession(`Lectura registrada (Nota ${rating}/4)`);
 
@@ -2613,7 +2907,6 @@ async function handlePhaseComplete() {
     const mins = timer.focusMins;
     state.daily.mins += mins;
     state.weekly.mins = (state.weekly.mins || 0) + mins;
-    if (new Date().getHours() < 13) state.daily.morningStudy = true;
 
     const label = timer.mode === 'scroll' ? `Lectura ${mins} min` : `Pomodoro ${mins} min`;
     awardXP(mins * 2, 'INT', label, { mins });
@@ -2667,7 +2960,6 @@ async function handleEndAction() {
 
     state.daily.mins += mins;
     state.weekly.mins = (state.weekly.mins || 0) + mins;
-    if (new Date().getHours() < 13) state.daily.morningStudy = true;
 
     awardXP(mins * 2, 'INT', `Cronómetro ${mins} min`, { mins });
     if (state.daily.mins >= 120 && state.daily.mins - mins < 120) awardXP(60, 'INT', 'Meta diaria +2 hs');
@@ -2917,7 +3209,6 @@ async function importDeckFiles(event) {
   const files = Array.from(event.target.files || []);
   if (!files.length) return;
 
-  // Si es 1 solo archivo, cargarlo en el editor/vista previa para inspección y confirmación rápida
   if (files.length === 1) {
     try {
       const file = files[0];
@@ -2935,7 +3226,6 @@ async function importDeckFiles(event) {
     return;
   }
 
-  // Si son múltiples archivos .txt, importar en lote todos los mazos válidos
   let totalValid = 0, totalDup = 0, totalErr = 0, decksAffected = 0;
 
   for (const file of files) {
