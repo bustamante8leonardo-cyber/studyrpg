@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
-  <title>StudyRPG v3.3</title>
+  <title>StudyRPG v4.0</title>
 
   <!-- KaTeX para renderizado rápido de ecuaciones LaTeX -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
@@ -131,7 +131,7 @@
       width: 100%;
       transition: width 0.3s ease;
     }
-    button {
+    button, .file-btn {
       min-height: 48px;
       border: none;
       border-radius: 12px;
@@ -142,16 +142,22 @@
       color: var(--text);
       background: var(--surface-2);
       transition: transform 0.1s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-align: center;
     }
-    button:active { transform: scale(0.98); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.primary { background: var(--primary-dark); color: #fff; width: 100%; }
+    button:active, .file-btn:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.primary, .file-btn.primary { background: var(--primary-dark); color: #fff; width: 100%; }
     button.success { background: #15803d; color: #fff; }
     button.warning { background: #b45309; color: #fff; }
     button.danger { background: #b91c1c; color: #fff; }
     button.boss-btn { background: linear-gradient(90deg, #7e22ce, #be185d); color: #fff; width: 100%; }
-    button.chip { min-height: 40px; padding: 6px 12px; font-size: 0.9rem; }
+    button.chip, .file-btn.chip { min-height: 40px; padding: 6px 12px; font-size: 0.9rem; }
     button.chip.selected { background: var(--primary-dark); outline: 2px solid var(--primary); }
+    .file-btn input[type="file"] { display: none; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .row > * { flex: 1; }
     input[type="text"], input[type="number"], select, textarea {
@@ -260,6 +266,33 @@
       user-select: text;
       overflow-x: auto;
     }
+    /* E-Reader de Pergaminos */
+    .reader-page {
+      min-height: 230px;
+      background: var(--bg);
+      border: 1px solid var(--surface-2);
+      border-radius: 12px;
+      padding: 18px 16px;
+      font-size: 1.02rem;
+      line-height: 1.65;
+      margin-bottom: 12px;
+      user-select: text;
+      overflow-x: auto;
+    }
+    .reader-page h4 {
+      margin: 0 0 10px 0;
+      color: var(--primary);
+      font-size: 1.12rem;
+      border-bottom: 1px solid var(--surface-2);
+      padding-bottom: 6px;
+    }
+    .reader-page ul {
+      margin: 8px 0;
+      padding-left: 20px;
+    }
+    .reader-page li {
+      margin-bottom: 6px;
+    }
     .math-content {
       display: block;
       width: 100%;
@@ -283,56 +316,6 @@
     }
     .mc-option.correct { background: #15803d !important; }
     .mc-option.wrong { background: #b91c1c !important; }
-    /* Lector E-Reader de Pergaminos */
-    .scroll-page-box {
-      min-height: 300px;
-      background: var(--bg);
-      border: 1px solid var(--surface-2);
-      border-radius: 12px;
-      padding: 18px 16px;
-      margin-bottom: 12px;
-      font-size: 1.02rem;
-      line-height: 1.65;
-      color: var(--text);
-      user-select: text;
-      overflow-x: auto;
-    }
-    .scroll-page-box h2 { font-size: 1.25rem; color: var(--primary); margin: 0 0 10px 0; }
-    .scroll-page-box h3 { font-size: 1.1rem; color: var(--primary); margin: 12px 0 8px 0; }
-    .scroll-page-box h4 { font-size: 1rem; color: var(--text); margin: 10px 0 6px 0; }
-    .scroll-page-box .scroll-p { margin: 0 0 10px 0; color: var(--text); }
-    .scroll-page-box .scroll-li { margin: 0 0 6px 10px; color: var(--text); }
-    .rating-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin: 10px 0;
-    }
-    .rating-btn {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 10px 8px;
-      min-height: 62px;
-      font-size: 0.92rem;
-      background: var(--bg);
-      border: 2px solid var(--surface-2);
-    }
-    .rating-btn small { font-size: 0.72rem; font-weight: 500; color: var(--muted); margin-top: 2px; }
-    .rating-btn.selected { border-color: var(--primary); background: rgba(56, 189, 248, 0.14); }
-    .scroll-tag {
-      display: inline-block;
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
-    .rate-0 { background: rgba(148, 163, 184, 0.2); color: var(--muted); }
-    .rate-1 { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
-    .rate-2 { background: rgba(249, 115, 22, 0.22); color: #fdba74; }
-    .rate-3 { background: rgba(234, 179, 8, 0.2); color: #fde047; }
-    .rate-4 { background: rgba(34, 197, 94, 0.2); color: #86efac; }
     .stat-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -408,7 +391,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-size: 0.72rem;
+      font-size: 0.75rem;
       gap: 4px;
       color: var(--muted);
       padding: 4px;
@@ -569,20 +552,20 @@
         </div>
 
         <label style="font-size:0.8rem; color:var(--muted);">Modo de estudio</label>
-        <select id="inp-mode" onchange="toggleStudySelectors()">
+        <select id="inp-mode" onchange="toggleStudySourceSelect()">
           <option value="external">Enfoque Externo (libros / apuntes)</option>
           <option value="scroll">Leer Pergamino (e-reader integrado)</option>
           <option value="active">Repaso Activo (tarjetas simultáneas)</option>
         </select>
 
-        <div id="deck-select-wrap" style="display:none;">
-          <label style="font-size:0.8rem; color:var(--muted);">Mazo a repasar</label>
-          <select id="inp-deck"></select>
-        </div>
-
         <div id="scroll-select-wrap" style="display:none;">
           <label style="font-size:0.8rem; color:var(--muted);">Pergamino a leer</label>
           <select id="inp-scroll"></select>
+        </div>
+
+        <div id="deck-select-wrap" style="display:none;">
+          <label style="font-size:0.8rem; color:var(--muted);">Mazo a repasar</label>
+          <select id="inp-deck"></select>
         </div>
 
         <button class="primary" onclick="startSession()">Iniciar Sesión</button>
@@ -611,7 +594,7 @@
         </div>
       </div>
 
-      <div id="view-active" style="display:none;">
+      <div id="view-active">
         <div class="timer-compact" id="normal-active-bar">
           <span id="act-phase" style="font-size:0.85rem;">REPASO</span>
           <span id="act-clock" style="font-size:1.25rem; color:var(--primary); font-variant-numeric:tabular-nums;">20:00</span>
@@ -621,6 +604,43 @@
           </div>
         </div>
 
+        <!-- E-READER DE PERGAMINO EN SESIÓN -->
+        <div class="card" id="scroll-arena" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:var(--muted); margin-bottom:4px;">
+            <strong id="reader-title" style="color:var(--primary);">Pergamino</strong>
+            <span id="reader-page-info">Pág. 1 de 1 · 100%</span>
+          </div>
+          <div class="xp-bar-bg" style="height:6px; margin-bottom:10px;"><div id="reader-progress-bar" class="xp-bar-fill"></div></div>
+
+          <div class="reader-page" id="reader-content"></div>
+
+          <div class="row" id="reader-nav-controls">
+            <button id="btn-prev-page" onclick="changeReaderPage(-1)">◀ Anterior</button>
+            <button class="primary" id="btn-next-page" onclick="changeReaderPage(1)">Siguiente ▶</button>
+          </div>
+          <button class="success" style="width:100%; margin-top:8px;" onclick="openScrollRatingPanel()">Registrar lectura y cerrar</button>
+        </div>
+
+        <!-- PANEL DE CALIFICACIÓN DE LECTURA (1 AL 4) -->
+        <div class="card" id="scroll-rating-panel" style="display:none; border-color:var(--primary);">
+          <h3 style="color:var(--primary);">📜 Cierre de Lectura</h3>
+          <p id="rating-progress-summary">Avance registrado: 100%.</p>
+          <p style="font-size:0.88rem; color:var(--text);">¿Qué tan clara te quedó esta lectura?</p>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+            <button class="danger" style="min-height:54px; font-size:0.9rem;" onclick="submitScrollRating(1, false)">1 · Disperso<br><small style="font-weight:400;">Repaso urgente</small></button>
+            <button class="warning" style="min-height:54px; font-size:0.9rem;" onclick="submitScrollRating(2, false)">2 · Difuso<br><small style="font-weight:400;">Repasar pronto</small></button>
+            <button class="chip" style="min-height:54px; font-size:0.9rem; background:var(--primary-dark);" onclick="submitScrollRating(3, false)">3 · Claro<br><small style="font-weight:400;">Repaso normal</small></button>
+            <button class="success" style="min-height:54px; font-size:0.9rem;" onclick="submitScrollRating(4, false)">4 · Dominado<br><small style="font-weight:400;">Fijado</small></button>
+          </div>
+
+          <div id="rating-linked-deck-box" style="display:none; border-top:1px solid var(--surface-2); padding-top:10px; margin-top:6px;">
+            <p style="font-size:0.82rem; margin-bottom:6px;">Mazo vinculado: <strong id="rating-linked-deck-name"></strong></p>
+            <button class="primary" onclick="submitScrollRating(3, true)">Guardar (Claro) e ir al Mazo ▶</button>
+          </div>
+        </div>
+
+        <!-- HUD JEFE SEMANAL -->
         <div class="card" id="boss-hud" style="display:none; padding:12px; border-color:var(--purple);">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <strong style="color:var(--purple);">🐉 Guardián del Olvido</strong>
@@ -633,6 +653,7 @@
           </div>
         </div>
 
+        <!-- ARENA DE TARJETAS -->
         <div class="card" id="card-arena">
           <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted); margin-bottom:8px;">
             <span id="card-deck-name">Mazo</span>
@@ -660,79 +681,64 @@
           </div>
         </div>
       </div>
-
-      <!-- MODO LECTURA DE PERGAMINO CON TEMPORIZADOR -->
-      <div id="view-scroll" style="display:none;">
-        <div class="timer-compact">
-          <span id="scr-phase" style="font-size:0.85rem;">LECTURA</span>
-          <span id="scr-clock" style="font-size:1.25rem; color:var(--primary); font-variant-numeric:tabular-nums;">25:00</span>
-          <div style="display:flex; gap:6px;">
-            <button class="chip" id="btn-pause-scr" style="padding:4px 10px;" onclick="togglePause()">Pausar</button>
-            <button class="chip danger" id="btn-end-scr" style="padding:4px 10px;" onclick="handleEndAction()">Salir</button>
-          </div>
-        </div>
-        <div id="study-reader-mount"></div>
-      </div>
-    </div>
-
-    <!-- PANEL DE CALIFICACIÓN DE LECTURA (TRAS CERRAR PERGAMINO) -->
-    <div class="card" id="scroll-rating-card" style="display:none; border-color: var(--primary);">
-      <h3 style="color:var(--primary);">📜 Cierre de Lectura</h3>
-      <p id="rating-summary-text">Avance registrado: 0%</p>
-      <p style="font-size:0.85rem; margin-bottom:6px;">¿Cómo fue tu concentración y comprensión en esta lectura?</p>
-
-      <div class="rating-grid">
-        <button class="rating-btn" data-val="1" onclick="selectScrollRating(1)">
-          <span>🔴 1 · Disperso</span>
-          <small>Repaso urgente</small>
-        </button>
-        <button class="rating-btn" data-val="2" onclick="selectScrollRating(2)">
-          <span>🟠 2 · Difuso</span>
-          <small>Repasar pronto</small>
-        </button>
-        <button class="rating-btn" data-val="3" onclick="selectScrollRating(3)">
-          <span>🟡 3 · Claro</span>
-          <small>Repaso normal</small>
-        </button>
-        <button class="rating-btn" data-val="4" onclick="selectScrollRating(4)">
-          <span>🟢 4 · Dominado</span>
-          <small>Concepto fijado</small>
-        </button>
-      </div>
-
-      <div class="row" style="margin-top:10px;">
-        <button class="success" onclick="saveScrollRating(false)">Guardar avance</button>
-        <button class="primary" id="btn-save-and-practice" style="display:none;" onclick="saveScrollRating(true)">Guardar y practicar Mazo</button>
-      </div>
     </div>
   </section>
 
   <!-- TAB 3: BIBLIOTECA (PERGAMINOS + MAZOS) -->
   <section id="tab-biblioteca" class="tab-view">
     <div class="row" style="margin-bottom:12px;">
-      <button class="chip selected" id="subtab-pergaminos" onclick="switchBibSubtab('pergaminos')">📜 Pergaminos</button>
-      <button class="chip" id="subtab-mazos" onclick="switchBibSubtab('mazos')">🃏 Mazos</button>
+      <button class="chip selected" id="subtab-btn-pergaminos" onclick="switchLibrarySubtab('pergaminos')">📜 Pergaminos</button>
+      <button class="chip" id="subtab-btn-mazos" onclick="switchLibrarySubtab('mazos')">🃏 Mazos</button>
     </div>
 
-    <!-- SUBPESTAÑA: PERGAMINOS -->
-    <div id="bib-pergaminos">
-      <!-- Lector libre dentro de Biblioteca -->
-      <div id="bib-reader-mount" style="display:none;"></div>
+    <!-- SUBVISTA A: PERGAMINOS -->
+    <div id="lib-pergaminos">
+      <!-- LECTOR LIBRE SIN TEMPORIZADOR -->
+      <div class="card" id="standalone-reader-card" style="display:none; border-color:var(--primary);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong id="st-reader-title" style="color:var(--primary);">Pergamino</strong>
+          <button class="chip" style="flex:0; min-height:34px; padding:2px 10px;" onclick="closeStandaloneReader()">Cerrar</button>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
+          <span id="st-reader-page-info">Pág. 1 de 1 · 100%</span>
+          <span id="st-reader-last-note"></span>
+        </div>
+        <div class="xp-bar-bg" style="height:6px; margin-bottom:10px;"><div id="st-reader-progress-bar" class="xp-bar-fill"></div></div>
 
-      <!-- Formulario crear / editar Pergamino -->
-      <div class="card" id="scroll-editor-card" style="display:none; border-color: var(--primary);">
+        <div class="reader-page" id="st-reader-content"></div>
+
+        <div class="row" style="margin-bottom:8px;">
+          <button id="st-btn-prev" onclick="changeStandalonePage(-1)">◀ Anterior</button>
+          <button class="primary" id="st-btn-next" onclick="changeStandalonePage(1)">Siguiente ▶</button>
+        </div>
+
+        <div style="background:var(--bg); padding:10px; border-radius:10px; border:1px solid var(--surface-2);">
+          <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">Calificar esta lectura (guarda % y fecha):</div>
+          <div class="row">
+            <button class="chip danger" style="font-size:0.78rem; padding:4px;" onclick="rateStandaloneScroll(1)">1·Disperso</button>
+            <button class="chip warning" style="font-size:0.78rem; padding:4px;" onclick="rateStandaloneScroll(2)">2·Difuso</button>
+            <button class="chip" style="font-size:0.78rem; padding:4px; background:var(--primary-dark);" onclick="rateStandaloneScroll(3)">3·Claro</button>
+            <button class="chip success" style="font-size:0.78rem; padding:4px;" onclick="rateStandaloneScroll(4)">4·Dominado</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CREADOR / EDITOR DE PERGAMINO -->
+      <div class="card" id="scroll-editor-card" style="display:none; border-color:var(--primary);">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <h3 id="scroll-form-title" style="margin:0; color:var(--primary);">Nuevo Pergamino</h3>
+          <h3 id="scroll-editor-title" style="margin:0; color:var(--primary);">📜 Nuevo Pergamino</h3>
           <button class="chip" style="flex:0;" onclick="closeScrollEditor()">Cerrar</button>
         </div>
-        <label style="font-size:0.8rem; color:var(--muted);">Título del pergamino</label>
-        <input type="text" id="edit-scroll-title" placeholder="Ej: Mecánica Cap. 2 - Tensiones" />
+        <label style="font-size:0.8rem; color:var(--muted);">Título del capítulo o apunte</label>
+        <input type="text" id="scr-title" placeholder="Ej: Mec2 Cap 2 - Estado Tensional" />
 
-        <label style="font-size:0.8rem; color:var(--muted);">Mazo vinculado (opcional)</label>
-        <select id="edit-scroll-deck"></select>
+        <label style="font-size:0.8rem; color:var(--muted);">Mazo vinculado (opcional, para practicar al terminar)</label>
+        <select id="scr-linked-deck">
+          <option value="">Ninguno</option>
+        </select>
 
-        <label style="font-size:0.8rem; color:var(--muted);">Contenido (soporta ## títulos, **negrita**, listas -, $...$, $$...$$ y --- para salto de página)</label>
-        <textarea id="edit-scroll-content" style="min-height:190px;" placeholder="# TÍTULO: Mecánica Cap. 2&#10;&#10;## Tensor de Tensiones&#10;El estado tensional en un punto queda definido por el tensor simétrico $\sigma_{ij}$:&#10;$$\sigma_{ij} = \sigma_{ji}$$&#10;&#10;---&#10;&#10;## Ecuaciones de Equilibrio&#10;- Equilibrio de fuerzas internas y de volumen."></textarea>
+        <label style="font-size:0.8rem; color:var(--muted);">Contenido (separá párrafos con línea en blanco; soporta ## subtítulos, - listas y LaTeX $...$ / $$...$$)</label>
+        <textarea id="scr-body" style="min-height:170px;" placeholder="# PERGAMINO: Mec2 Cap 2&#10;&#10;## Tensor de Tensiones&#10;El estado tensional en un punto queda definido por el tensor simétrico $\underline{\sigma}$ de $6$ componentes independientes.&#10;&#10;En coordenadas principales:&#10;$$\underline{\sigma} = \begin{pmatrix} \sigma_I & 0 & 0 \\ 0 & \sigma_{II} & 0 \\ 0 & 0 & \sigma_{III} \end{pmatrix}$$"></textarea>
 
         <div class="row">
           <button class="success" onclick="saveScroll()">Guardar Pergamino</button>
@@ -740,20 +746,24 @@
         </div>
       </div>
 
-      <div id="bib-scrolls-main">
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <h3 style="margin:0;">Mis Pergaminos</h3>
-            <button class="chip primary" style="flex:0; width:auto;" onclick="openScrollEditor(null)">+ Nuevo</button>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+          <h3 style="margin:0;">Mis Pergaminos</h3>
+          <div style="display:flex; gap:6px;">
+            <label class="file-btn chip primary" style="width:auto;">
+              📂 Subir .txt
+              <input type="file" accept=".txt,.md,text/plain" multiple onchange="importScrollFiles(event)" />
+            </label>
+            <button class="chip" onclick="openScrollEditor(null)">+ Manual</button>
           </div>
-          <p style="font-size:0.82rem;">Ordenados por prioridad de repaso (los de nota más baja o más antiguos primero).</p>
-          <div id="scrolls-list"></div>
         </div>
+        <p style="font-size:0.82rem;">Podés subir uno o varios archivos <code>.txt</code> desde tu teléfono. Ordenados por menor nota o sin leer.</p>
+        <div id="scrolls-list"></div>
       </div>
     </div>
 
-    <!-- SUBPESTAÑA: MAZOS -->
-    <div id="bib-mazos" style="display:none;">
+    <!-- SUBVISTA B: MAZOS -->
+    <div id="lib-mazos" style="display:none;">
       <!-- EDITOR DE MAZO Y TARJETAS -->
       <div class="card" id="deck-editor-card" style="display:none; border-color: var(--primary);">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -834,10 +844,16 @@
       </div>
 
       <div class="card">
-        <h3>Importar Preguntas</h3>
-        <p>Pegá bloques separados por una línea en blanco usando <code>P:</code>, <code>R:</code> y opcionalmente <code>a) b) c) d)</code> y <code>E:</code>. Soporta ecuaciones LaTeX con <code>$...$</code> y <code>$$...$$</code>.</p>
+        <h3>Importar Mazo (.txt o texto)</h3>
+        <p>Subí directamente uno o varios archivos <code>.txt</code> desde tu dispositivo, o pegá los bloques manualmente abajo:</p>
+
+        <label class="file-btn primary" style="margin-bottom:12px;">
+          📂 Subir archivo(s) .txt de Mazo
+          <input type="file" accept=".txt,.md,text/plain" multiple onchange="importDeckFiles(event)" />
+        </label>
+
         <input type="text" id="imp-deck-name" placeholder="Nombre del mazo (ej: Mecánica del Continuo)" />
-        <textarea id="imp-text" style="min-height:140px;" placeholder="# MAZO: Mecánica del Continuo&#10;&#10;P: ¿Qué condición garantiza el equilibrio local de momentos?&#10;a) $\sigma_{ij} = -\sigma_{ji}$&#10;b) $\sigma_{ij} = \sigma_{ji}$&#10;c) $\delta_{ij} = 0$&#10;R: b&#10;E: La simetría del tensor de tensiones ($\sigma_{ij} = \sigma_{ji}$) anula el término rotacional interno."></textarea>
+        <textarea id="imp-text" style="min-height:130px;" placeholder="# MAZO: Mecánica del Continuo&#10;&#10;P: ¿Qué condición garantiza el equilibrio local de momentos?&#10;a) $\sigma_{ij} = -\sigma_{ji}$&#10;b) $\sigma_{ij} = \sigma_{ji}$&#10;c) $\delta_{ij} = 0$&#10;R: b&#10;E: La simetría del tensor de tensiones ($\sigma_{ij} = \sigma_{ji}$) anula el término rotacional interno."></textarea>
         <div class="row">
           <button onclick="previewImport()">Validar formato</button>
           <button class="primary" id="btn-do-import" style="display:none;" onclick="commitImport()">Importar válidas</button>
@@ -922,7 +938,7 @@
   <section id="tab-mas" class="tab-view">
     <div class="card" id="backup-alert" style="display:none; border-color: var(--warning);">
       <h3 style="color:var(--warning);">⚠️ Respaldo recomendado</h3>
-      <p id="backup-alert-text">Pasaron varios días desde tu último backup o acumulaste progreso nuevo.</p>
+      <p id="backup-alert-text">Pasaron varios días desde tu último backup o acumulaste contenido nuevo.</p>
       <button class="warning" style="width:100%;" onclick="exportBackup()">Guardar copia de seguridad ahora</button>
     </div>
 
@@ -944,37 +960,31 @@
     </div>
 
     <div class="card">
-      <h3>Copia de Seguridad</h3>
+      <h3>Copia de Seguridad y Almacenamiento</h3>
       <p id="backup-status">Último respaldo: Nunca</p>
       <button class="primary" style="margin-bottom:10px;" onclick="exportBackup()">Exportar / Compartir Backup (.json)</button>
       <label style="display:block; margin-top:10px; font-size:0.9rem; color:var(--muted);">Restaurar desde archivo:</label>
       <input type="file" accept=".json" onchange="importBackup(event)" />
-    </div>
 
-    <!-- MEDIDOR DE ALMACENAMIENTO -->
-    <div class="card">
-      <h3>Almacenamiento del Dispositivo</h3>
-      <div class="stat-grid" style="margin-bottom:8px;">
-        <div class="stat-box">
-          <div style="font-size:0.78rem; color:var(--muted);">Tus datos (Mazos + Pergaminos)</div>
-          <strong style="font-size:1.1rem;" id="storage-data-size">Calculando...</strong>
+      <div class="stat-box" style="margin-top:10px;">
+        <div style="display:flex; justify-content:space-between; font-size:0.82rem; margin-bottom:4px;">
+          <span style="color:var(--muted);">Datos StudyRPG (Mazos + Pergaminos):</span>
+          <strong id="storage-data-size">Calculando...</strong>
         </div>
-        <div class="stat-box">
-          <div style="font-size:0.78rem; color:var(--muted);">App + Caché / Disponible</div>
-          <strong style="font-size:1.1rem;" id="storage-quota-size">Calculando...</strong>
+        <div style="display:flex; justify-content:space-between; font-size:0.82rem;">
+          <span style="color:var(--muted);">Espacio total en el teléfono:</span>
+          <strong id="storage-device-quota">Calculando...</strong>
         </div>
       </div>
-      <div class="xp-bar-bg" style="height:8px;"><div id="storage-bar" class="xp-bar-fill"></div></div>
-      <p id="storage-detail" style="font-size:0.78rem; margin:4px 0 0 0;"></p>
     </div>
 
     <div class="card" style="border-color: rgba(239, 68, 68, 0.35);">
       <h3 style="color:#fca5a5;">Reiniciar Avance</h3>
       <p>Elimina todos tus registros, XP, nivel, atributos y racha para empezar desde cero, <strong>manteniendo intactos tus mazos y pergaminos</strong>.</p>
-      <button class="danger" style="width:100%;" onclick="resetProgress()">Reiniciar avance (conservar Biblioteca)</button>
+      <button class="danger" style="width:100%;" onclick="resetProgress()">Reiniciar avance (conservar biblioteca)</button>
     </div>
 
-    <div class="version-footer">StudyRPG · Versión 3.3 (Biblioteca y Pergaminos)</div>
+    <div class="version-footer">StudyRPG · Versión 4.0 (Importación .txt)</div>
   </section>
 </main>
 
@@ -1020,7 +1030,16 @@ async function dbSet(key, val) {
   });
 }
 
-// --- 2. UTILIDADES DE TEXTO, MARKDOWN Y RENDER LATEX ---
+function readFileAsTextUTF8(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => resolve(String(e.target.result || ''));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(file, 'UTF-8');
+  });
+}
+
+// --- 2. UTILIDADES DE TEXTO, MARKDOWN LIGERO Y RENDER LATEX ---
 function escapeHtml(str) {
   return String(str || '')
     .replace(/&/g, '&amp;')
@@ -1028,20 +1047,19 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;');
 }
 
-function runKatex(el) {
-  if (typeof renderMathInElement === 'function') {
-    try {
-      renderMathInElement(el, {
-        delimiters: [
-          { left: '$$', right: '$$', display: true },
-          { left: '$', right: '$', display: false },
-          { left: '\\[', right: '\\]', display: true },
-          { left: '\\(', right: '\\)', display: false }
-        ],
-        throwOnError: false
-      });
-    } catch (e) {}
-  }
+function renderKatexInElement(el) {
+  if (!el || typeof renderMathInElement !== 'function') return;
+  try {
+    renderMathInElement(el, {
+      delimiters: [
+        { left: '$$', right: '$$', display: true },
+        { left: '$', right: '$', display: false },
+        { left: '\\[', right: '\\]', display: true },
+        { left: '\\(', right: '\\)', display: false }
+      ],
+      throwOnError: false
+    });
+  } catch (e) {}
 }
 
 function setMathContent(el, rawText) {
@@ -1051,41 +1069,97 @@ function setMathContent(el, rawText) {
   wrapper.innerHTML = escapeHtml(rawText).replace(/\n/g, '<br>');
   el.innerHTML = '';
   el.appendChild(wrapper);
-  runKatex(wrapper);
+  renderKatexInElement(wrapper);
 }
 
-function formatScrollMarkdown(rawText) {
-  const mathTokens = [];
-  // Proteger bloques $$...$$ y fórmulas $...$ para no alterar asteriscos de LaTeX
-  let safe = String(rawText || '').replace(/\$\$[\s\S]*?\$\$|\$[^$\n]+\$/g, (m) => {
-    const idx = mathTokens.push(m) - 1;
-    return `@@MATH_${idx}@@`;
-  });
-
-  const lines = safe.split('\n');
+function formatScrollPageHtml(rawBlock) {
+  const lines = rawBlock.split(/\r?\n/);
   let html = '';
-  for (let line of lines) {
+  let inList = false;
+
+  const formatInline = (txt) => {
+    let safe = escapeHtml(txt);
+    safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    return safe;
+  };
+
+  for (const line of lines) {
     const trimmed = line.trim();
-    if (!trimmed) continue;
-
-    let escaped = escapeHtml(trimmed)
-      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-      .replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
-
-    if (escaped.startsWith('### ')) {
-      html += `<h4>${escaped.slice(4)}</h4>`;
-    } else if (escaped.startsWith('## ')) {
-      html += `<h3>${escaped.slice(3)}</h3>`;
-    } else if (escaped.startsWith('# ')) {
-      html += `<h2>${escaped.slice(2)}</h2>`;
-    } else if (/^[-•*]\s+/.test(escaped)) {
-      html += `<div class="scroll-li">• ${escaped.replace(/^[-•*]\s+/, '')}</div>`;
+    if (!trimmed) {
+      if (inList) { html += '</ul>'; inList = false; }
+      continue;
+    }
+    if (trimmed.startsWith('## ')) {
+      if (inList) { html += '</ul>'; inList = false; }
+      html += `<h4>${formatInline(trimmed.slice(3))}</h4>`;
+    } else if (trimmed.startsWith('# ')) {
+      if (inList) { html += '</ul>'; inList = false; }
+      html += `<h4>${formatInline(trimmed.slice(2))}</h4>`;
+    } else if (/^[-*•]\s+/.test(trimmed)) {
+      if (!inList) { html += '<ul>'; inList = true; }
+      html += `<li>${formatInline(trimmed.replace(/^[-*•]\s+/, ''))}</li>`;
     } else {
-      html += `<div class="scroll-p">${escaped}</div>`;
+      if (inList) { html += '</ul>'; inList = false; }
+      html += `<p style="color:var(--text); margin-bottom:10px;">${formatInline(trimmed)}</p>`;
     }
   }
+  if (inList) html += '</ul>';
+  return html || '<p style="color:var(--muted);">(Página vacía)</p>';
+}
 
-  return html.replace(/@@MATH_(\d+)@@/g, (_, idx) => escapeHtml(mathTokens[Number(idx)]));
+function setRichScrollContent(el, rawBlock) {
+  if (!el) return;
+  const wrapper = document.createElement('div');
+  wrapper.className = 'math-content';
+  wrapper.innerHTML = formatScrollPageHtml(rawBlock);
+  el.innerHTML = '';
+  el.appendChild(wrapper);
+  renderKatexInElement(wrapper);
+}
+
+function paginateScrollBody(body) {
+  const lines = String(body || '').split(/\r?\n/);
+  const blocks = [];
+  let current = [];
+  let inDisplayMath = false;
+
+  for (const line of lines) {
+    const t = line.trim();
+    if (t.startsWith('# PERGAMINO:')) continue;
+
+    const ddMatches = (t.match(/\$\$/g) || []).length;
+    if (ddMatches % 2 === 1) inDisplayMath = !inDisplayMath;
+
+    if (!inDisplayMath && t === '' && current.length > 0) {
+      blocks.push(current.join('\n'));
+      current = [];
+    } else if (!inDisplayMath && (t.startsWith('## ') || t.startsWith('# ')) && current.length > 0) {
+      blocks.push(current.join('\n'));
+      current = [line];
+    } else {
+      current.push(line);
+    }
+  }
+  if (current.length > 0) blocks.push(current.join('\n'));
+
+  const pages = [];
+  let pageBuf = [];
+  let charCount = 0;
+  const TARGET_CHARS = 580;
+
+  for (const blk of blocks) {
+    const startsWithHeading = blk.trim().startsWith('## ') || blk.trim().startsWith('# ');
+    if (pageBuf.length > 0 && (charCount + blk.length > TARGET_CHARS || startsWithHeading)) {
+      pages.push(pageBuf.join('\n\n'));
+      pageBuf = [blk];
+      charCount = blk.length;
+    } else {
+      pageBuf.push(blk);
+      charCount += blk.length;
+    }
+  }
+  if (pageBuf.length > 0) pages.push(pageBuf.join('\n\n'));
+  return pages.length > 0 ? pages : ['(Este pergamino todavía no tiene contenido.)'];
 }
 
 // --- 3. UTILIDADES DE FECHA Y ESTADO ---
@@ -1101,16 +1175,6 @@ const getWeekKey = () => {
   d.setDate(d.getDate() - day + 1);
   return d.toISOString().slice(0, 10);
 };
-
-function formatDaysAgo(isoDate) {
-  if (!isoDate) return 'Nunca leído';
-  const today = new Date(dateKey(0) + 'T12:00:00');
-  const prev = new Date(isoDate + 'T12:00:00');
-  const diff = Math.round((today - prev) / 86400000);
-  if (diff <= 0) return 'Hoy';
-  if (diff === 1) return 'Ayer';
-  return `Hace ${diff} días`;
-}
 
 let state = {
   xp: { total: 0, INT: 0, VIT: 0, DIS: 0, SAB: 0 },
@@ -1236,7 +1300,7 @@ async function saveState() {
   await dbSet('snapshot_' + state.snapIndex, state);
 }
 
-// --- 4. CÁLCULO DE NIVELES, MULTIPLICADOR, DEBUFFS Y BORRADO DE EVENTOS ---
+// --- 4. CÁLCULO DE NIVELES, MULTIPLICADOR, DEBUFFS Y BORRADO ---
 function getStreakMultiplier() {
   if (state.streak.count >= 7) return 1.25;
   if (state.streak.count >= 3) return 1.1;
@@ -1325,12 +1389,18 @@ async function resetProgress() {
 
   state.decks.forEach(d => {
     d.cards.forEach(c => {
-      c.nextDue = 0; c.interval = 0; c.lapses = 0;
+      c.nextDue = 0;
+      c.interval = 0;
+      c.lapses = 0;
     });
   });
 
   state.scrolls.forEach(s => {
-    s.currentPage = 0; s.progress = 0; s.lastRating = 0; s.lastRead = null; s.readCount = 0;
+    s.progressPct = 0;
+    s.lastPage = 0;
+    s.rating = 0;
+    s.lastRead = null;
+    s.readCount = 0;
   });
 
   ['chk-sleep6', 'chk-sleep75', 'chk-train', 'chk-phone5', 'chk-phone3'].forEach(id => {
@@ -1343,7 +1413,7 @@ async function resetProgress() {
   applyTheme('default');
   await saveState();
   renderAll();
-  showToast('Avance reiniciado. Tu Biblioteca sigue intacta.');
+  showToast('Avance reiniciado. Tu biblioteca sigue intacta.');
 }
 
 function evaluateMinimumDay() {
@@ -1418,11 +1488,11 @@ function switchTab(tabName) {
   if (tabName === 'mas') updateStorageMeter();
 }
 
-function switchBibSubtab(sub) {
-  document.getElementById('subtab-pergaminos').classList.toggle('selected', sub === 'pergaminos');
-  document.getElementById('subtab-mazos').classList.toggle('selected', sub === 'mazos');
-  document.getElementById('bib-pergaminos').style.display = sub === 'pergaminos' ? 'block' : 'none';
-  document.getElementById('bib-mazos').style.display = sub === 'mazos' ? 'block' : 'none';
+function switchLibrarySubtab(sub) {
+  document.getElementById('subtab-btn-pergaminos').classList.toggle('selected', sub === 'pergaminos');
+  document.getElementById('subtab-btn-mazos').classList.toggle('selected', sub === 'mazos');
+  document.getElementById('lib-pergaminos').style.display = sub === 'pergaminos' ? 'block' : 'none';
+  document.getElementById('lib-mazos').style.display = sub === 'mazos' ? 'block' : 'none';
 }
 
 function showToast(msg) {
@@ -1434,34 +1504,30 @@ function showToast(msg) {
 }
 
 function formatBytes(bytes) {
-  if (!bytes || bytes < 1024) return `${bytes || 0} B`;
-  if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1073741824) return `${(bytes / 1048576).toFixed(2)} MB`;
-  return `${(bytes / 1073741824).toFixed(2)} GB`;
+  if (!bytes || bytes <= 0) return '0 KB';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
 }
 
 async function updateStorageMeter() {
-  const dataBytes = new Blob([JSON.stringify(state)]).size;
-  const decksBytes = new Blob([JSON.stringify(state.decks || [])]).size;
-  const scrollsBytes = new Blob([JSON.stringify(state.scrolls || [])]).size;
-  document.getElementById('storage-data-size').textContent = formatBytes(dataBytes);
+  const sizeEl = document.getElementById('storage-data-size');
+  const quotaEl = document.getElementById('storage-device-quota');
+  if (!sizeEl || !quotaEl) return;
 
-  const detailEl = document.getElementById('storage-detail');
-  detailEl.textContent = `Mazos: ${formatBytes(decksBytes)} · Pergaminos: ${formatBytes(scrollsBytes)}`;
+  try {
+    const jsonBytes = new Blob([JSON.stringify(state)]).size;
+    sizeEl.textContent = `${formatBytes(jsonBytes)} (≈ ${formatBytes(jsonBytes * 4)} con copias)`;
 
-  if (navigator.storage && navigator.storage.estimate) {
-    try {
+    if (navigator.storage && navigator.storage.estimate) {
       const est = await navigator.storage.estimate();
-      const usage = est.usage || 0;
-      const quota = est.quota || 0;
-      const pct = quota > 0 ? Math.min(100, (usage / quota) * 100) : 0;
-      document.getElementById('storage-quota-size').textContent = `${formatBytes(usage)} / ${formatBytes(quota)}`;
-      document.getElementById('storage-bar').style.width = `${Math.max(1, pct)}%`;
-    } catch (e) {
-      document.getElementById('storage-quota-size').textContent = 'No disponible';
+      const used = formatBytes(est.usage || 0);
+      const quota = est.quota ? formatBytes(est.quota) : 'N/D';
+      quotaEl.textContent = `${used} usados de ${quota}`;
+    } else {
+      quotaEl.textContent = 'No disponible en este navegador';
     }
-  } else {
-    document.getElementById('storage-quota-size').textContent = 'No soportado';
+  } catch (e) {
+    sizeEl.textContent = 'Error al calcular';
   }
 }
 
@@ -1505,57 +1571,20 @@ function renderWeekTracker() {
   container.innerHTML = html;
 }
 
-const RATING_META = {
-  0: { label: '⚪ Sin leer', cls: 'rate-0', prio: 2 },
-  1: { label: '🔴 Disperso · Repaso urgente', cls: 'rate-1', prio: 0 },
-  2: { label: '🟠 Difuso · Repasar pronto', cls: 'rate-2', prio: 1 },
-  3: { label: '🟡 Claro · Repaso normal', cls: 'rate-3', prio: 3 },
-  4: { label: '🟢 Dominado · Fijado', cls: 'rate-4', prio: 4 }
-};
+function getScrollRatingMeta(rating) {
+  if (rating === 1) return { label: '🔴 Disperso · Repaso urgente', cls: 'srs-hard', order: 1 };
+  if (rating === 2) return { label: '🟠 Difuso · Repasar pronto', cls: 'srs-learning', order: 2 };
+  if (rating === 3) return { label: '🟡 Claro · Repaso normal', cls: 'srs-new', order: 3 };
+  if (rating === 4) return { label: '🟢 Dominado · Fijado', cls: 'srs-mastered', order: 4 };
+  return { label: '⚪ Sin leer', cls: 'srs-new', order: 0 };
+}
 
-function renderScrollsList() {
-  const listEl = document.getElementById('scrolls-list');
-  const scrollSelect = document.getElementById('inp-scroll');
-
-  if (state.scrolls.length === 0) {
-    listEl.innerHTML = '<p>Todavía no creaste ningún pergamino. Tocá <strong>+ Nuevo</strong> para cargar un resumen de capítulo.</p>';
-    scrollSelect.innerHTML = '<option value="">Sin pergaminos disponibles</option>';
-    return;
-  }
-
-  const sorted = [...state.scrolls].sort((a, b) => {
-    const pa = RATING_META[a.lastRating || 0].prio;
-    const pb = RATING_META[b.lastRating || 0].prio;
-    if (pa !== pb) return pa - pb;
-    return (a.lastRead || '').localeCompare(b.lastRead || '');
-  });
-
-  listEl.innerHTML = sorted.map(s => {
-    const meta = RATING_META[s.lastRating || 0];
-    const pct = s.progress || 0;
-    const linkedDeck = s.linkedDeckId ? state.decks.find(d => d.id === s.linkedDeckId) : null;
-    return `<div class="stat-box" style="margin-bottom:10px;">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-        <div style="min-width:0;">
-          <strong>${escapeHtml(s.title)}</strong>
-          <div style="margin:4px 0;"><span class="scroll-tag ${meta.cls}">${meta.label}</span></div>
-          <div style="font-size:0.78rem; color:var(--muted);">
-            Última lectura: ${formatDaysAgo(s.lastRead)} · ${pct}% leído${linkedDeck ? ` · 🃏 ${escapeHtml(linkedDeck.name)}` : ''}
-          </div>
-        </div>
-      </div>
-      <div class="xp-bar-bg" style="height:7px; margin:8px 0;"><div class="xp-bar-fill" style="width:${pct}%;"></div></div>
-      <div class="row">
-        <button class="chip primary" style="width:auto;" onclick="openFreeScrollReader('${s.id}')">${pct > 0 && pct < 100 ? 'Continuar' : 'Leer'}</button>
-        <button class="chip" onclick="openScrollEditor('${s.id}')">Editar</button>
-        <button class="chip danger" style="flex:0;" onclick="deleteScroll('${s.id}')">Borrar</button>
-      </div>
-    </div>`;
-  }).join('');
-
-  scrollSelect.innerHTML = sorted.map(s =>
-    `<option value="${s.id}">${escapeHtml(s.title)} (${s.progress || 0}%)</option>`
-  ).join('');
+function formatRelativeDate(dStr) {
+  if (!dStr) return 'Nunca leído';
+  if (dStr === dateKey(0)) return 'Hoy';
+  if (dStr === dateKey(-1)) return 'Ayer';
+  const diffDays = Math.floor((new Date(dateKey(0)) - new Date(dStr)) / 86400000);
+  return `Hace ${diffDays} días`;
 }
 
 function renderAll() {
@@ -1692,8 +1721,46 @@ function renderAll() {
       </div>`
     ).join('');
 
-  renderScrollsList();
+  // Render Pergaminos
+  const scrollsList = document.getElementById('scrolls-list');
+  const scrollSelect = document.getElementById('inp-scroll');
+  if (state.scrolls.length === 0) {
+    scrollsList.innerHTML = '<p>Todavía no cargaste ningún pergamino. Tocá <strong>📂 Subir .txt</strong> o <strong>+ Manual</strong>.</p>';
+    scrollSelect.innerHTML = '<option value="">Sin pergaminos disponibles</option>';
+  } else {
+    const sortedScrolls = [...state.scrolls].sort((a, b) => {
+      const ma = getScrollRatingMeta(a.rating || 0).order;
+      const mb = getScrollRatingMeta(b.rating || 0).order;
+      return ma - mb;
+    });
 
+    scrollsList.innerHTML = sortedScrolls.map(s => {
+      const meta = getScrollRatingMeta(s.rating || 0);
+      const pct = s.progressPct || 0;
+      const linkedDeck = s.linkedDeckId ? state.decks.find(d => d.id === s.linkedDeckId) : null;
+      return `<div class="stat-box" style="margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+          <div>
+            <span class="srs-tag ${meta.cls}">${meta.label}</span>
+            <div style="font-weight:700; font-size:1rem;">${escapeHtml(s.title)}</div>
+            <div style="font-size:0.78rem; color:var(--muted);">Avance: ${pct}% · ${formatRelativeDate(s.lastRead)}${linkedDeck ? ' · Mazo: ' + escapeHtml(linkedDeck.name) : ''}</div>
+          </div>
+        </div>
+        <div class="xp-bar-bg" style="height:6px; margin:8px 0;"><div class="xp-bar-fill" style="width:${pct}%;"></div></div>
+        <div class="row" style="margin-top:6px;">
+          <button class="chip" style="background:var(--primary-dark);" onclick="openStandaloneReader('${s.id}')">Leer</button>
+          <button class="chip" onclick="openScrollEditor('${s.id}')">Editar</button>
+          <button class="chip danger" style="flex:0;" onclick="deleteScroll('${s.id}')">✕</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    scrollSelect.innerHTML = state.scrolls.map(s =>
+      `<option value="${s.id}">${escapeHtml(s.title)} (${s.progressPct || 0}%)</option>`
+    ).join('');
+  }
+
+  // Render Mazos
   const decksList = document.getElementById('decks-list');
   const deckSelect = document.getElementById('inp-deck');
   if (state.decks.length === 0) {
@@ -1734,143 +1801,120 @@ function renderAll() {
   }
 }
 
-// --- 7. PERGAMINOS: EDITOR, PAGINADOR E-READER Y CALIFICACIÓN 1-4 ---
-let scrollEditorId = null;
-let reader = {
-  active: false,
-  scrollId: null,
-  pages: [],
-  pageIdx: 0,
-  mountId: null,
-  fromTimer: false,
-  selectedRating: 3
-};
+// --- 7. GESTIÓN, IMPORTACIÓN .TXT Y LECTOR DE PERGAMINOS ---
+let editingScrollId = null;
+let standaloneReader = { scrollId: null, pages: [], pageIdx: 0 };
+let sessionReader = { scrollId: null, pages: [], pageIdx: 0 };
 
-function paginateScroll(content) {
-  const raw = String(content || '').replace(/\r\n/g, '\n').trim();
-  if (!raw) return ['(Pergamino vacío)'];
+async function importScrollFiles(event) {
+  const files = Array.from(event.target.files || []);
+  if (!files.length) return;
+  let added = 0, updated = 0;
 
-  // Agrupar líneas en bloques atómicos sin romper $$...$$
-  const lines = raw.split('\n');
-  const blocks = [];
-  let buf = [];
-  let inMathBlock = false;
+  for (const file of files) {
+    try {
+      const text = await readFileAsTextUTF8(file);
+      const rawBody = text.trim();
+      if (!rawBody) continue;
 
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (trimmed === '---' && !inMathBlock) {
-      if (buf.length) { blocks.push(buf.join('\n')); buf = []; }
-      blocks.push('__PAGE_BREAK__');
-      continue;
-    }
-    if (trimmed.startsWith('$$') && trimmed.endsWith('$$') && trimmed.length > 2) {
-      buf.push(line);
-      continue;
-    }
-    if (trimmed.includes('$$')) {
-      inMathBlock = !inMathBlock;
-      buf.push(line);
-      continue;
-    }
-    if (!inMathBlock && trimmed === '') {
-      if (buf.length) { blocks.push(buf.join('\n')); buf = []; }
-    } else {
-      buf.push(line);
-    }
+      const fallbackTitle = file.name.replace(/\.(txt|md)$/i, '').trim() || 'Pergamino sin título';
+      const firstLine = rawBody.split(/\r?\n/)[0] || '';
+      const title = firstLine.startsWith('# PERGAMINO:')
+        ? firstLine.replace('# PERGAMINO:', '').trim()
+        : fallbackTitle;
+
+      const existing = state.scrolls.find(s => s.title.toLowerCase() === title.toLowerCase());
+      if (existing) {
+        existing.body = rawBody;
+        updated++;
+      } else {
+        state.scrolls.push({
+          id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          title,
+          body: rawBody,
+          linkedDeckId: null,
+          progressPct: 0,
+          lastPage: 0,
+          rating: 0,
+          lastRead: null,
+          readCount: 0
+        });
+        added++;
+      }
+    } catch (e) {}
   }
-  if (buf.length) blocks.push(buf.join('\n'));
 
-  const pages = [];
-  let current = '';
-  const MAX_CHARS = 920;
-
-  for (const blk of blocks) {
-    if (blk === '__PAGE_BREAK__') {
-      if (current.trim()) { pages.push(current.trim()); current = ''; }
-      continue;
-    }
-    const isHeading = /^#{1,2}\s/.test(blk.trim());
-    if (isHeading && current.length > 350) {
-      pages.push(current.trim());
-      current = blk;
-    } else if (current.length > 0 && (current.length + blk.length) > MAX_CHARS) {
-      pages.push(current.trim());
-      current = blk;
-    } else {
-      current = current ? (current + '\n\n' + blk) : blk;
-    }
+  event.target.value = '';
+  if (added > 0 || updated > 0) {
+    await saveState();
+    renderAll();
+    const parts = [];
+    if (added) parts.push(`${added} nuevo(s)`);
+    if (updated) parts.push(`${updated} actualizado(s)`);
+    showToast(`Pergaminos: ${parts.join(', ')}`);
+  } else {
+    alert('No se pudo leer contenido válido en el archivo seleccionado.');
   }
-  if (current.trim()) pages.push(current.trim());
-
-  return pages.length > 0 ? pages : ['(Pergamino vacío)'];
 }
 
 function openScrollEditor(scrollId) {
-  scrollEditorId = scrollId;
-  const deckSelect = document.getElementById('edit-scroll-deck');
-  deckSelect.innerHTML = '<option value="">Ninguno (solo lectura)</option>' +
+  editingScrollId = scrollId;
+  const linkedSel = document.getElementById('scr-linked-deck');
+  linkedSel.innerHTML = '<option value="">Ninguno</option>' +
     state.decks.map(d => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
 
   if (scrollId) {
-    const s = state.scrolls.find(x => x.id === scrollId);
-    if (!s) return;
-    document.getElementById('scroll-form-title').textContent = 'Editar Pergamino';
-    document.getElementById('edit-scroll-title').value = s.title;
-    document.getElementById('edit-scroll-deck').value = s.linkedDeckId || '';
-    document.getElementById('edit-scroll-content').value = s.content;
+    const scr = state.scrolls.find(s => s.id === scrollId);
+    if (!scr) return;
+    document.getElementById('scroll-editor-title').textContent = '✏️ Editar Pergamino';
+    document.getElementById('scr-title').value = scr.title;
+    document.getElementById('scr-linked-deck').value = scr.linkedDeckId || '';
+    document.getElementById('scr-body').value = scr.body;
   } else {
-    document.getElementById('scroll-form-title').textContent = 'Nuevo Pergamino';
-    document.getElementById('edit-scroll-title').value = '';
-    document.getElementById('edit-scroll-deck').value = '';
-    document.getElementById('edit-scroll-content').value = '';
+    document.getElementById('scroll-editor-title').textContent = '📜 Nuevo Pergamino';
+    document.getElementById('scr-title').value = '';
+    document.getElementById('scr-linked-deck').value = '';
+    document.getElementById('scr-body').value = '';
   }
 
-  document.getElementById('scroll-editor-card').style.display = 'block';
-  document.getElementById('scroll-editor-card').scrollIntoView({ behavior: 'smooth' });
+  const card = document.getElementById('scroll-editor-card');
+  card.style.display = 'block';
+  card.scrollIntoView({ behavior: 'smooth' });
 }
 
 function closeScrollEditor() {
-  scrollEditorId = null;
+  editingScrollId = null;
   document.getElementById('scroll-editor-card').style.display = 'none';
 }
 
 async function saveScroll() {
-  let title = document.getElementById('edit-scroll-title').value.trim();
-  const linkedDeckId = document.getElementById('edit-scroll-deck').value || null;
-  let content = document.getElementById('edit-scroll-content').value.trim();
+  const rawBody = document.getElementById('scr-body').value.trim();
+  let title = document.getElementById('scr-title').value.trim();
+  const linkedDeckId = document.getElementById('scr-linked-deck').value || null;
 
-  if (!content) { alert('El contenido del pergamino no puede estar vacío.'); return; }
-
-  // Extraer # TÍTULO: automáticamente si el usuario lo pegó en el texto
-  const firstLine = content.split(/\r?\n/)[0].trim();
-  if (/^#\s*(T[IÍ]TULO|PERGAMINO)\s*:/i.test(firstLine)) {
-    const extracted = firstLine.replace(/^#\s*(T[IÍ]TULO|PERGAMINO)\s*:/i, '').trim();
-    if (!title && extracted) title = extracted;
-    content = content.split(/\r?\n/).slice(1).join('\n').trim();
+  const firstLine = rawBody.split(/\r?\n/)[0] || '';
+  if (!title && firstLine.startsWith('# PERGAMINO:')) {
+    title = firstLine.replace('# PERGAMINO:', '').trim();
   }
   if (!title) title = 'Pergamino sin título';
+  if (!rawBody) { alert('El contenido del pergamino no puede estar vacío.'); return; }
 
-  const pages = paginateScroll(content);
-
-  if (scrollEditorId) {
-    const s = state.scrolls.find(x => x.id === scrollEditorId);
-    if (s) {
-      s.title = title;
-      s.linkedDeckId = linkedDeckId;
-      s.content = content;
-      s.totalPages = pages.length;
-      if (s.currentPage >= pages.length) s.currentPage = pages.length - 1;
+  if (editingScrollId) {
+    const scr = state.scrolls.find(s => s.id === editingScrollId);
+    if (scr) {
+      scr.title = title;
+      scr.body = rawBody;
+      scr.linkedDeckId = linkedDeckId;
     }
   } else {
     state.scrolls.push({
       id: 's_' + Date.now(),
       title,
+      body: rawBody,
       linkedDeckId,
-      content,
-      currentPage: 0,
-      totalPages: pages.length,
-      progress: 0,
-      lastRating: 0,
+      progressPct: 0,
+      lastPage: 0,
+      rating: 0,
       lastRead: null,
       readCount: 0
     });
@@ -1879,156 +1923,86 @@ async function saveScroll() {
   closeScrollEditor();
   await saveState();
   renderAll();
-  showToast(`Pergamino "${title}" guardado (${pages.length} págs.)`);
+  showToast(`Pergamino "${title}" guardado`);
 }
 
 async function deleteScroll(id) {
   if (!confirm('¿Eliminar este pergamino?')) return;
+  if (standaloneReader.scrollId === id) closeStandaloneReader();
   state.scrolls = state.scrolls.filter(s => s.id !== id);
   await saveState();
   renderAll();
 }
 
-function mountScrollReader(scrollId, mountId, fromTimer) {
-  const s = state.scrolls.find(x => x.id === scrollId);
-  if (!s) return false;
+function openStandaloneReader(scrollId) {
+  const scr = state.scrolls.find(s => s.id === scrollId);
+  if (!scr) return;
+  const pages = paginateScrollBody(scr.body);
+  let startIdx = scr.lastPage || 0;
+  if (startIdx >= pages.length - 1 && (scr.progressPct || 0) >= 100) startIdx = 0;
+  if (startIdx >= pages.length) startIdx = pages.length - 1;
 
-  const pages = paginateScroll(s.content);
-  s.totalPages = pages.length;
+  standaloneReader = { scrollId, pages, pageIdx: Math.max(0, startIdx) };
+  document.getElementById('st-reader-title').textContent = scr.title;
+  const meta = getScrollRatingMeta(scr.rating || 0);
+  document.getElementById('st-reader-last-note').textContent = scr.rating ? meta.label : '';
 
-  // Si ya había llegado al 100%, al reabrir arranca en página 1
-  const startIdx = (s.progress >= 100 || !s.currentPage || s.currentPage >= pages.length) ? 0 : s.currentPage;
-
-  reader = {
-    active: true,
-    scrollId: s.id,
-    pages,
-    pageIdx: startIdx,
-    mountId,
-    fromTimer,
-    selectedRating: s.lastRating || 3
-  };
-
-  renderReaderPage();
-  return true;
-}
-
-function openFreeScrollReader(scrollId) {
-  document.getElementById('bib-scrolls-main').style.display = 'none';
-  document.getElementById('scroll-editor-card').style.display = 'none';
-  const mount = document.getElementById('bib-reader-mount');
-  mount.style.display = 'block';
-  mountScrollReader(scrollId, 'bib-reader-mount', false);
-}
-
-function renderReaderPage() {
-  const s = state.scrolls.find(x => x.id === reader.scrollId);
-  const mount = document.getElementById(reader.mountId);
-  if (!s || !mount) return;
-
-  const total = reader.pages.length;
-  const idx = reader.pageIdx;
-  const pct = Math.round(((idx + 1) / total) * 100);
-
-  s.currentPage = idx;
-  s.progress = pct;
-
-  mount.innerHTML = `<div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
-      <strong style="font-size:0.95rem; color:var(--primary);">${escapeHtml(s.title)}</strong>
-      <span style="font-size:0.8rem; color:var(--muted); white-space:nowrap;">Pág. ${idx + 1} de ${total} · ${pct}%</span>
-    </div>
-    <div class="xp-bar-bg" style="height:6px; margin:6px 0 12px 0;"><div class="xp-bar-fill" style="width:${pct}%;"></div></div>
-    <div class="scroll-page-box" id="active-scroll-page"></div>
-    <div class="row">
-      <button onclick="flipScrollPage(-1)" ${idx === 0 ? 'disabled' : ''}>◀ Anterior</button>
-      <button class="primary" style="width:auto;" onclick="flipScrollPage(1)" ${idx === total - 1 ? 'disabled' : ''}>Siguiente ▶</button>
-    </div>
-    ${!reader.fromTimer ? `<button class="success" style="width:100%; margin-top:10px;" onclick="openScrollRatingPanel()">Cerrar lectura y calificar</button>` : ''}
-  </div>`;
-
-  const pageEl = document.getElementById('active-scroll-page');
-  pageEl.innerHTML = formatScrollMarkdown(reader.pages[idx]);
-  runKatex(pageEl);
-  saveState();
-}
-
-function flipScrollPage(delta) {
-  const next = reader.pageIdx + delta;
-  if (next < 0 || next >= reader.pages.length) return;
-  reader.pageIdx = next;
-  renderReaderPage();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function openScrollRatingPanel() {
-  const s = state.scrolls.find(x => x.id === reader.scrollId);
-  if (!s) return;
-
-  if (!reader.fromTimer) {
-    document.getElementById('bib-reader-mount').style.display = 'none';
-    document.getElementById('bib-scrolls-main').style.display = 'block';
-    switchTab('estudiar');
-  }
-
-  document.getElementById('study-setup').style.display = 'none';
-  document.getElementById('study-running').style.display = 'none';
-
-  const card = document.getElementById('scroll-rating-card');
-  const total = reader.pages.length || 1;
-  const pct = Math.round(((reader.pageIdx + 1) / total) * 100);
-  document.getElementById('rating-summary-text').textContent =
-    `"${s.title}" · Pág. ${reader.pageIdx + 1} de ${total} (${pct}%)`;
-
-  const hasDeck = s.linkedDeckId && state.decks.some(d => d.id === s.linkedDeckId);
-  document.getElementById('btn-save-and-practice').style.display = hasDeck ? 'block' : 'none';
-
-  selectScrollRating(reader.selectedRating || 3);
+  const card = document.getElementById('standalone-reader-card');
   card.style.display = 'block';
+  renderStandalonePage();
   card.scrollIntoView({ behavior: 'smooth' });
 }
 
-function selectScrollRating(val) {
-  reader.selectedRating = val;
-  document.querySelectorAll('#scroll-rating-card .rating-btn').forEach(btn => {
-    btn.classList.toggle('selected', Number(btn.dataset.val) === val);
-  });
+function closeStandaloneReader() {
+  standaloneReader.scrollId = null;
+  document.getElementById('standalone-reader-card').style.display = 'none';
 }
 
-async function saveScrollRating(goPracticeDeck) {
-  const s = state.scrolls.find(x => x.id === reader.scrollId);
-  if (s) {
-    const total = reader.pages.length || 1;
-    s.currentPage = reader.pageIdx;
-    s.progress = Math.round(((reader.pageIdx + 1) / total) * 100);
-    s.lastRating = reader.selectedRating || 3;
-    s.lastRead = dateKey(0);
-    if (s.progress >= 100) s.readCount = (s.readCount || 0) + 1;
-  }
+function renderStandalonePage() {
+  const { pages, pageIdx } = standaloneReader;
+  const total = pages.length;
+  const pct = Math.round(((pageIdx + 1) / total) * 100);
 
-  const linkedDeckId = s?.linkedDeckId;
-  reader.active = false;
+  document.getElementById('st-reader-page-info').textContent = `Pág. ${pageIdx + 1} de ${total} · ${pct}%`;
+  document.getElementById('st-reader-progress-bar').style.width = `${pct}%`;
+  setRichScrollContent(document.getElementById('st-reader-content'), pages[pageIdx]);
 
-  document.getElementById('scroll-rating-card').style.display = 'none';
-  document.getElementById('study-setup').style.display = 'block';
+  document.getElementById('st-btn-prev').disabled = pageIdx <= 0;
+  document.getElementById('st-btn-next').disabled = pageIdx >= total - 1;
+}
 
+function changeStandalonePage(delta) {
+  const next = standaloneReader.pageIdx + delta;
+  if (next < 0 || next >= standaloneReader.pages.length) return;
+  standaloneReader.pageIdx = next;
+  renderStandalonePage();
+  document.getElementById('standalone-reader-card').scrollIntoView({ behavior: 'smooth' });
+}
+
+async function rateStandaloneScroll(rating) {
+  const scr = state.scrolls.find(s => s.id === standaloneReader.scrollId);
+  if (!scr) return;
+  const total = standaloneReader.pages.length;
+  const pct = Math.round(((standaloneReader.pageIdx + 1) / total) * 100);
+
+  scr.lastPage = standaloneReader.pageIdx;
+  scr.progressPct = pct;
+  scr.rating = rating;
+  scr.lastRead = dateKey(0);
+  scr.readCount = (scr.readCount || 0) + 1;
+
+  closeStandaloneReader();
   await saveState();
   renderAll();
-  showToast('Avance de lectura guardado');
-
-  if (goPracticeDeck && linkedDeckId && state.decks.some(d => d.id === linkedDeckId)) {
-    switchTab('estudiar');
-    document.getElementById('inp-mode').value = 'active';
-    toggleStudySelectors();
-    document.getElementById('inp-deck').value = linkedDeckId;
-    showToast('Mazo vinculado listo para practicar');
-  } else if (!reader.fromTimer) {
-    switchTab('biblioteca');
-  }
+  showToast(`Lectura guardada (${pct}% · Nota ${rating}/4)`);
 }
 
 // --- 8. EDITOR DE MAZOS Y TARJETAS ---
-let editorState = { deckId: null, cardId: null, filter: 'all' };
+let editorState = {
+  deckId: null,
+  cardId: null,
+  filter: 'all'
+};
 
 function openDeckEditor(deckId) {
   const deck = state.decks.find(d => d.id === deckId);
@@ -2243,9 +2217,13 @@ async function saveEditedCard() {
   }
 
   if (srsChoice === 'hard') {
-    card.nextDue = 0; card.interval = 0; card.lapses = Math.max(1, card.lapses || 1);
+    card.nextDue = 0;
+    card.interval = 0;
+    card.lapses = Math.max(1, card.lapses || 1);
   } else if (srsChoice === 'reset') {
-    card.nextDue = 0; card.interval = 0; card.lapses = 0;
+    card.nextDue = 0;
+    card.interval = 0;
+    card.lapses = 0;
   } else if (srsChoice === 'mastered') {
     card.interval = Math.max(3, card.interval || 3);
     card.nextDue = Date.now() + card.interval * 86400000;
@@ -2364,10 +2342,10 @@ function setPreset(f, b, btn) {
   document.getElementById('inp-break').value = b;
 }
 
-function toggleStudySelectors() {
+function toggleStudySourceSelect() {
   const mode = document.getElementById('inp-mode').value;
-  document.getElementById('deck-select-wrap').style.display = mode === 'active' ? 'block' : 'none';
   document.getElementById('scroll-select-wrap').style.display = mode === 'scroll' ? 'block' : 'none';
+  document.getElementById('deck-select-wrap').style.display = mode === 'active' ? 'block' : 'none';
 }
 
 async function requestWakeLock() {
@@ -2399,8 +2377,8 @@ function startSession() {
     setupCardQueue(deckId);
   } else if (mode === 'scroll') {
     const scrollId = document.getElementById('inp-scroll').value;
-    if (!scrollId) { alert('Primero creá un pergamino en la pestaña Biblioteca.'); return; }
-    mountScrollReader(scrollId, 'study-reader-mount', true);
+    if (!scrollId) { alert('Primero creá o subí un pergamino en la pestaña Biblioteca.'); return; }
+    setupSessionReader(scrollId);
   }
 
   bossFight.active = false;
@@ -2410,9 +2388,8 @@ function startSession() {
   timer.paused = false;
   timer.running = true;
 
-  ['btn-pause', 'btn-pause-act', 'btn-pause-scr'].forEach(id => {
-    document.getElementById(id).textContent = 'Pausar';
-  });
+  document.getElementById('btn-pause').textContent = 'Pausar';
+  document.getElementById('btn-pause-act').textContent = 'Pausar';
 
   if (timer.type === 'pomodoro') {
     const f = parseInt(document.getElementById('inp-focus').value, 10) || 25;
@@ -2422,38 +2399,125 @@ function startSession() {
     timer.endTime = Date.now() + f * 60 * 1000;
 
     document.getElementById('ext-phase').textContent = 'ENFOQUE POMODORO';
-    document.getElementById('act-phase').textContent = 'REPASO';
-    document.getElementById('scr-phase').textContent = 'LECTURA';
+    document.getElementById('act-phase').textContent = mode === 'scroll' ? 'LECTURA' : 'REPASO';
     document.getElementById('ext-hint').textContent = 'Sin pausar sesiones de 20+ min ganás +20 XP de Disciplina.';
     document.getElementById('btn-end-ext').textContent = 'Terminar';
     document.getElementById('btn-end-act').textContent = 'Salir';
-    document.getElementById('btn-end-scr').textContent = 'Salir';
   } else {
     timer.elapsedBeforePauseMs = 0;
     timer.segmentStartTime = Date.now();
 
     document.getElementById('ext-phase').textContent = 'CRONÓMETRO LIBRE';
     document.getElementById('act-phase').textContent = 'CRONÓMETRO';
-    document.getElementById('scr-phase').textContent = 'CRONÓMETRO';
     document.getElementById('ext-hint').textContent = 'Pausá libremente cuando necesites y tocá Finalizar al terminar tu unidad.';
     document.getElementById('btn-end-ext').textContent = 'Finalizar';
     document.getElementById('btn-end-act').textContent = 'Finalizar';
-    document.getElementById('btn-end-scr').textContent = 'Finalizar';
   }
 
-  document.getElementById('scroll-rating-card').style.display = 'none';
   document.getElementById('study-setup').style.display = 'none';
   document.getElementById('study-running').style.display = 'block';
   document.getElementById('view-external').style.display = mode === 'external' ? 'block' : 'none';
-  document.getElementById('view-active').style.display = mode === 'active' ? 'block' : 'none';
-  document.getElementById('view-scroll').style.display = mode === 'scroll' ? 'block' : 'none';
+  document.getElementById('view-active').style.display = mode !== 'external' ? 'block' : 'none';
   document.getElementById('normal-active-bar').style.display = 'flex';
   document.getElementById('boss-hud').style.display = 'none';
+
+  document.getElementById('scroll-arena').style.display = mode === 'scroll' ? 'block' : 'none';
+  document.getElementById('scroll-rating-panel').style.display = 'none';
+  document.getElementById('card-arena').style.display = mode === 'active' ? 'block' : 'none';
 
   requestWakeLock();
   clearInterval(timer.intervalId);
   timer.intervalId = setInterval(tickTimer, 500);
   tickTimer();
+}
+
+function setupSessionReader(scrollId) {
+  const scr = state.scrolls.find(s => s.id === scrollId);
+  const pages = paginateScrollBody(scr.body);
+  let startIdx = scr.lastPage || 0;
+  if (startIdx >= pages.length - 1 && (scr.progressPct || 0) >= 100) startIdx = 0;
+  if (startIdx >= pages.length) startIdx = pages.length - 1;
+
+  sessionReader = { scrollId, pages, pageIdx: Math.max(0, startIdx) };
+  document.getElementById('reader-title').textContent = scr.title;
+  renderSessionReaderPage();
+}
+
+function renderSessionReaderPage() {
+  const { pages, pageIdx } = sessionReader;
+  const total = pages.length;
+  const pct = Math.round(((pageIdx + 1) / total) * 100);
+
+  document.getElementById('reader-page-info').textContent = `Pág. ${pageIdx + 1} de ${total} · ${pct}%`;
+  document.getElementById('reader-progress-bar').style.width = `${pct}%`;
+  setRichScrollContent(document.getElementById('reader-content'), pages[pageIdx]);
+
+  document.getElementById('btn-prev-page').disabled = pageIdx <= 0;
+  document.getElementById('btn-next-page').disabled = pageIdx >= total - 1;
+}
+
+function changeReaderPage(delta) {
+  const next = sessionReader.pageIdx + delta;
+  if (next < 0 || next >= sessionReader.pages.length) return;
+  sessionReader.pageIdx = next;
+  renderSessionReaderPage();
+  document.getElementById('scroll-arena').scrollIntoView({ behavior: 'smooth' });
+}
+
+function openScrollRatingPanel() {
+  const scr = state.scrolls.find(s => s.id === sessionReader.scrollId);
+  if (!scr) return;
+  const pct = Math.round(((sessionReader.pageIdx + 1) / sessionReader.pages.length) * 100);
+  document.getElementById('rating-progress-summary').textContent =
+    `Llegaste hasta la página ${sessionReader.pageIdx + 1} de ${sessionReader.pages.length} (${pct}%).`;
+
+  const linkedBox = document.getElementById('rating-linked-deck-box');
+  const linkedDeck = scr.linkedDeckId ? state.decks.find(d => d.id === scr.linkedDeckId) : null;
+  if (linkedDeck) {
+    document.getElementById('rating-linked-deck-name').textContent = linkedDeck.name;
+    linkedBox.style.display = 'block';
+  } else {
+    linkedBox.style.display = 'none';
+  }
+
+  document.getElementById('scroll-arena').style.display = 'none';
+  document.getElementById('scroll-rating-panel').style.display = 'block';
+}
+
+async function submitScrollRating(rating, goToLinkedDeck) {
+  const scr = state.scrolls.find(s => s.id === sessionReader.scrollId);
+  if (scr) {
+    const pct = Math.round(((sessionReader.pageIdx + 1) / sessionReader.pages.length) * 100);
+    scr.lastPage = sessionReader.pageIdx;
+    scr.progressPct = pct;
+    scr.rating = rating;
+    scr.lastRead = dateKey(0);
+    scr.readCount = (scr.readCount || 0) + 1;
+  }
+
+  if (timer.running && timer.type === 'stopwatch') {
+    const totalMs = timer.elapsedBeforePauseMs + (timer.paused ? 0 : (Date.now() - timer.segmentStartTime));
+    const mins = Math.floor(totalMs / 60000);
+    if (mins >= 1) {
+      state.daily.mins += mins;
+      state.weekly.mins = (state.weekly.mins || 0) + mins;
+      if (new Date().getHours() < 13) state.daily.morningStudy = true;
+      awardXP(mins * 2, 'INT', `Lectura Pergamino (${mins} min)`, { mins });
+      if (state.daily.mins >= 120 && state.daily.mins - mins < 120) awardXP(60, 'INT', 'Meta diaria +2 hs');
+      evaluateMinimumDay();
+      checkMissions();
+    }
+  }
+
+  await saveState();
+  finishSession(`Lectura registrada (Nota ${rating}/4)`);
+
+  if (goToLinkedDeck && scr && scr.linkedDeckId) {
+    document.getElementById('inp-mode').value = 'active';
+    toggleStudySourceSelect();
+    document.getElementById('inp-deck').value = scr.linkedDeckId;
+    startSession();
+  }
 }
 
 function startBossFight() {
@@ -2470,13 +2534,14 @@ function startBossFight() {
   sessionDeck = { name: 'Desafío del Jefe' };
   cardQueue = selected;
 
-  document.getElementById('scroll-rating-card').style.display = 'none';
   document.getElementById('study-setup').style.display = 'none';
   document.getElementById('study-running').style.display = 'block';
   document.getElementById('view-external').style.display = 'none';
-  document.getElementById('view-scroll').style.display = 'none';
   document.getElementById('view-active').style.display = 'block';
   document.getElementById('normal-active-bar').style.display = 'none';
+  document.getElementById('scroll-arena').style.display = 'none';
+  document.getElementById('scroll-rating-panel').style.display = 'none';
+  document.getElementById('card-arena').style.display = 'block';
   document.getElementById('boss-hud').style.display = 'block';
 
   updateBossHUD();
@@ -2497,7 +2562,6 @@ function tickTimer() {
     const formatted = formatDuration(Math.floor(totalMs / 1000));
     document.getElementById('ext-clock').textContent = formatted;
     document.getElementById('act-clock').textContent = formatted;
-    document.getElementById('scr-clock').textContent = formatted;
     return;
   }
 
@@ -2506,7 +2570,6 @@ function tickTimer() {
   const formatted = formatDuration(Math.ceil(diff / 1000));
   document.getElementById('ext-clock').textContent = formatted;
   document.getElementById('act-clock').textContent = formatted;
-  document.getElementById('scr-clock').textContent = formatted;
 }
 
 function togglePause() {
@@ -2519,9 +2582,8 @@ function togglePause() {
     } else {
       timer.elapsedBeforePauseMs += (Date.now() - timer.segmentStartTime);
     }
-    ['btn-pause', 'btn-pause-act', 'btn-pause-scr'].forEach(id => {
-      document.getElementById(id).textContent = 'Reanudar';
-    });
+    document.getElementById('btn-pause').textContent = 'Reanudar';
+    document.getElementById('btn-pause-act').textContent = 'Reanudar';
   } else {
     timer.paused = false;
     if (timer.type === 'pomodoro') {
@@ -2529,9 +2591,8 @@ function togglePause() {
     } else {
       timer.segmentStartTime = Date.now();
     }
-    ['btn-pause', 'btn-pause-act', 'btn-pause-scr'].forEach(id => {
-      document.getElementById(id).textContent = 'Pausar';
-    });
+    document.getElementById('btn-pause').textContent = 'Pausar';
+    document.getElementById('btn-pause-act').textContent = 'Pausar';
   }
 }
 
@@ -2554,7 +2615,8 @@ async function handlePhaseComplete() {
     state.weekly.mins = (state.weekly.mins || 0) + mins;
     if (new Date().getHours() < 13) state.daily.morningStudy = true;
 
-    awardXP(mins * 2, 'INT', `Pomodoro ${mins} min`, { mins });
+    const label = timer.mode === 'scroll' ? `Lectura ${mins} min` : `Pomodoro ${mins} min`;
+    awardXP(mins * 2, 'INT', label, { mins });
     if (!timer.wasPaused && mins >= 20) awardXP(20, 'DIS', 'Sesión sin pausas');
     if (state.daily.mins >= 120 && state.daily.mins - mins < 120) awardXP(60, 'INT', 'Meta diaria +2 hs');
 
@@ -2563,28 +2625,41 @@ async function handlePhaseComplete() {
     await saveState();
     renderAll();
 
+    if (timer.mode === 'scroll') {
+      timer.running = false;
+      clearInterval(timer.intervalId);
+      releaseWakeLock();
+      openScrollRatingPanel();
+      showToast('¡Tiempo cumplido! Calificá tu lectura.');
+      return;
+    }
+
     if (timer.breakMins > 0) {
       timer.phase = 'break';
       timer.endTime = Date.now() + timer.breakMins * 60 * 1000;
       document.getElementById('ext-phase').textContent = 'DESCANSO';
       document.getElementById('act-phase').textContent = 'DESCANSO';
-      document.getElementById('scr-phase').textContent = 'DESCANSO';
       showToast(`¡Enfoque completado! Descanso de ${timer.breakMins} min.`);
     } else {
-      finishSession('¡Sesión completada!', timer.mode === 'scroll');
+      finishSession('¡Sesión completada!');
     }
   } else {
-    finishSession('¡Ciclo Pomodoro completo!', timer.mode === 'scroll');
+    finishSession('¡Ciclo Pomodoro completo!');
   }
 }
 
 async function handleEndAction() {
+  if (timer.mode === 'scroll') {
+    openScrollRatingPanel();
+    return;
+  }
+
   if (timer.type === 'stopwatch') {
     const totalMs = timer.elapsedBeforePauseMs + (timer.paused ? 0 : (Date.now() - timer.segmentStartTime));
     const mins = Math.floor(totalMs / 60000);
     if (mins < 1) {
-      if (confirm('Pasó menos de 1 minuto (no suma XP). ¿Querés cerrar la sesión?')) {
-        finishSession('Sesión finalizada', timer.mode === 'scroll');
+      if (confirm('Pasó menos de 1 minuto (no suma XP). ¿Querés descartar la sesión?')) {
+        finishSession('Sesión descartada');
       }
       return;
     }
@@ -2600,7 +2675,7 @@ async function handleEndAction() {
     evaluateMinimumDay();
     checkMissions();
     await saveState();
-    finishSession(`¡Unidad finalizada! +${mins} min`, timer.mode === 'scroll');
+    finishSession(`¡Unidad finalizada! +${mins} min`);
   } else {
     abortSession();
   }
@@ -2608,24 +2683,19 @@ async function handleEndAction() {
 
 function abortSession() {
   if (confirm('¿Querés salir de la sesión actual sin guardar el tiempo pendiente?')) {
-    finishSession('Sesión finalizada', timer.mode === 'scroll');
+    finishSession('Sesión finalizada');
   }
 }
 
-function finishSession(msg, promptScrollRating = false) {
+function finishSession(msg) {
   timer.running = false;
   bossFight.active = false;
   clearInterval(timer.intervalId);
   releaseWakeLock();
+  document.getElementById('study-setup').style.display = 'block';
   document.getElementById('study-running').style.display = 'none';
   showToast(msg);
-
-  if (promptScrollRating && reader.active) {
-    openScrollRatingPanel();
-  } else {
-    document.getElementById('study-setup').style.display = 'block';
-    renderAll();
-  }
+  renderAll();
 }
 
 // --- 11. MOTOR DE TARJETAS, SRS Y COMBATE CONTRA JEFE ---
@@ -2784,10 +2854,10 @@ async function registerCardXP(isCorrect) {
   renderAll();
 }
 
-// --- 12. PARSER E IMPORTADOR DE MAZOS ---
+// --- 12. PARSER E IMPORTADOR (.TXT Y TEXTO MANUAL) ---
 let parsedCardsBuffer = [];
 
-function parseBlocks(raw) {
+function parseBlocks(raw, fallbackDeckName = '') {
   const lines = raw.split(/\r?\n/);
   let deckName = '';
   const blocks = [];
@@ -2801,11 +2871,11 @@ function parseBlocks(raw) {
   }
   if (temp.length) blocks.push(temp);
 
+  const resolvedName = (deckName || fallbackDeckName || document.getElementById('imp-deck-name').value.trim()).trim();
   const valid = [], errors = [];
   let duplicates = 0;
 
-  const targetName = (deckName || document.getElementById('imp-deck-name').value.trim()).toLowerCase();
-  const existingDeck = state.decks.find(d => d.name.toLowerCase() === targetName);
+  const existingDeck = state.decks.find(d => d.name.toLowerCase() === resolvedName.toLowerCase());
   const existingQuestions = new Set(existingDeck ? existingDeck.cards.map(c => c.q.trim().toLowerCase()) : []);
 
   blocks.forEach((blk, idx) => {
@@ -2840,7 +2910,66 @@ function parseBlocks(raw) {
       type: isMC ? 'mc' : 'fc', q, options, ans, exp, nextDue: 0, interval: 0, lapses: 0
     });
   });
-  return { deckName, valid, errors, duplicates };
+  return { deckName: resolvedName, valid, errors, duplicates };
+}
+
+async function importDeckFiles(event) {
+  const files = Array.from(event.target.files || []);
+  if (!files.length) return;
+
+  // Si es 1 solo archivo, cargarlo en el editor/vista previa para inspección y confirmación rápida
+  if (files.length === 1) {
+    try {
+      const file = files[0];
+      const text = await readFileAsTextUTF8(file);
+      const fallbackName = file.name.replace(/\.(txt|md)$/i, '').trim() || 'Mazo sin título';
+      document.getElementById('imp-text').value = text;
+      const { deckName } = parseBlocks(text, fallbackName);
+      document.getElementById('imp-deck-name').value = deckName || fallbackName;
+      previewImport();
+      showToast(`Archivo "${file.name}" cargado`);
+    } catch (e) {
+      alert('No se pudo leer el archivo seleccionado.');
+    }
+    event.target.value = '';
+    return;
+  }
+
+  // Si son múltiples archivos .txt, importar en lote todos los mazos válidos
+  let totalValid = 0, totalDup = 0, totalErr = 0, decksAffected = 0;
+
+  for (const file of files) {
+    try {
+      const text = await readFileAsTextUTF8(file);
+      const fallbackName = file.name.replace(/\.(txt|md)$/i, '').trim() || 'Mazo sin título';
+      const { deckName, valid, errors, duplicates } = parseBlocks(text, fallbackName);
+      const finalName = deckName || fallbackName;
+
+      totalDup += duplicates;
+      totalErr += errors.length;
+
+      if (valid.length > 0) {
+        let existing = state.decks.find(d => d.name.toLowerCase() === finalName.toLowerCase());
+        if (existing) existing.cards.push(...valid);
+        else state.decks.push({ id: 'd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: finalName, cards: valid });
+        totalValid += valid.length;
+        decksAffected++;
+      }
+    } catch (e) {}
+  }
+
+  event.target.value = '';
+  const prev = document.getElementById('imp-preview');
+  prev.innerHTML = `<strong>Carga múltiple (${files.length} archivos):</strong> ` +
+    `<strong style="color:var(--success);">${totalValid} importadas</strong> en ${decksAffected} mazo(s) · ` +
+    `<strong style="color:var(--warning);">${totalDup} duplicadas</strong> · ` +
+    `<strong style="color:var(--danger);">${totalErr} errores</strong>`;
+
+  if (totalValid > 0) {
+    await saveState();
+    renderAll();
+    showToast(`${totalValid} tarjetas importadas en ${decksAffected} mazo(s)`);
+  }
 }
 
 function previewImport() {
@@ -2910,9 +3039,11 @@ function importBackup(event) {
     try {
       const imported = JSON.parse(e.target.result);
       if (!imported.xp || !Array.isArray(imported.decks)) throw new Error();
-      state = { ...state, ...imported, scrolls: imported.scrolls || [] };
+      imported.scrolls = imported.scrolls || [];
+      state = imported;
       await saveState();
       renderAll();
+      updateStorageMeter();
       showToast('Progreso restaurado con éxito');
     } catch (err) {
       alert('El archivo de respaldo no es válido.');

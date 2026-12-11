@@ -1,4 +1,4 @@
-const CACHE_NAME = 'studyrpg-v3.3';
+const CACHE_NAME = 'studyrpg-v4.0';
 const ASSETS = [
   './',
   './index.html',
