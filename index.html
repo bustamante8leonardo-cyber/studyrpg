@@ -1,361 +1,714 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="obsidian">
+<html lang="es">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
-  <title>StudyRPG v5.0</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>StudyRPG v5.0</title>
+
+  <!-- KaTeX para renderizado rápido de ecuaciones LaTeX -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
-  <link rel="stylesheet" href="style.css" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div id="app" class="app-shell">
-    <!-- TOP BAR -->
-    <header class="topbar">
-      <div class="topbar-brand">
-        <span class="brand-logo">⚔️ StudyRPG</span>
-        <span class="version-pill">v5.0</span>
+
+<header>
+  <div style="display:flex; align-items:center; gap:10px;">
+    <span id="hdr-avatar" style="font-size:1.75rem;">🧙‍♂️</span>
+    <div>
+      <strong id="hdr-title">Mago Aprendiz</strong>
+      <div style="display:flex; align-items:center; gap:6px; margin-top:2px; flex-wrap:wrap;">
+        <span style="font-size:0.8rem; color:var(--muted)" id="hdr-sub">Nivel 1</span>
+        <span class="streak-pill" id="hdr-streak">🔥 0d (x1.0)</span>
       </div>
-      <div class="topbar-stats">
-        <span id="top-streak" class="stat-pill" title="Racha diaria">🔥 0d</span>
-        <span id="top-level" class="stat-pill accent">Nv. 1</span>
+    </div>
+  </div>
+  <div class="badge" id="hdr-xp">0 / 400 XP</div>
+</header>
+
+<div id="toast" class="toast"></div>
+
+<main>
+  <!-- TAB 1: HOY -->
+  <section id="tab-hoy" class="tab-view active">
+    <div id="buff-box" class="buff-banner" style="display:none;"></div>
+    <div id="debuff-box" class="debuff-banner" style="display:none;"></div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span>Progreso de Nivel</span>
+        <strong id="hoy-lvl-label">Nivel 1 / 20</strong>
       </div>
-    </header>
+      <div class="xp-bar-bg"><div id="hoy-xp-bar" class="xp-bar-fill"></div></div>
+      <div style="display:flex; justify-content:space-between; font-size:0.85rem; color:var(--muted);">
+        <span id="hoy-xp-text">0 / 400 XP</span>
+        <span id="hoy-shield">🛡️ Escudo: Disponible</span>
+      </div>
+    </div>
 
-    <!-- TOAST NOTIFICATIONS -->
-    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+    <!-- TRACKER DE LOS ÚLTIMOS 7 DÍAS CON DETALLE DESPLEGABLE -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0; font-size:1rem;">Últimos 7 días</h3>
+        <span style="font-size:0.75rem; color:var(--muted);">Tocá un día para ver detalle</span>
+      </div>
+      <div class="week-grid" id="week-tracker"></div>
+      <div id="week-day-detail" class="day-detail-drawer" style="display:none;"></div>
+    </div>
 
-    <!-- MAIN CONTENT AREA -->
-    <main class="main-content">
-      <!-- ==================== TAB 1: PERFIL / INICIO ==================== -->
-      <section id="tab-home" class="tab-panel active">
-        <div class="card hero-card">
-          <div class="hero-header">
-            <div id="hero-avatar" class="hero-avatar">🧙‍♂️</div>
-            <div class="hero-info">
-              <div class="hero-title-row">
-                <h1 id="hero-name" class="hero-name">Aprendiz Arcano</h1>
-                <span id="hero-level-badge" class="badge badge-primary">Nivel 1 / 20</span>
-              </div>
-              <p id="hero-rank" class="hero-rank">Iniciado del Conocimiento</p>
-              <div class="xp-bar-wrap">
-                <div class="xp-bar-labels">
-                  <span id="xp-current">0 XP</span>
-                  <span id="xp-next">Sig: 100 XP</span>
-                </div>
-                <div class="progress-track">
-                  <div id="xp-bar-fill" class="progress-fill" style="width: 0%"></div>
-                </div>
-              </div>
-            </div>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0;">Misiones del Día</h3>
+        <span style="font-size:0.8rem; color:var(--muted);" id="hoy-card-cap">Tarjetas: 0/150 XP</span>
+      </div>
+      <div id="missions-list"></div>
+      <div class="stat-grid" style="margin-top:10px;">
+        <div class="stat-box">
+          <div style="font-size:0.8rem; color:var(--muted);">Enfoque hoy (meta 60m)</div>
+          <strong style="font-size:1.3rem;" id="hoy-mins">0 min</strong>
+        </div>
+        <div class="stat-box">
+          <div style="font-size:0.8rem; color:var(--muted);">Tarjetas hoy</div>
+          <strong style="font-size:1.3rem;" id="hoy-cards">0</strong>
+        </div>
+      </div>
+      <button class="primary" style="margin-top:12px;" onclick="switchTab('estudiar')">Empezar a estudiar</button>
+    </div>
+
+    <!-- CHECK-IN NOCTURNO COLAPSABLE Y EDITABLE -->
+    <div class="card" id="checkin-card">
+      <div id="checkin-minimized" style="display:none; justify-content:space-between; align-items:center; gap:8px;">
+        <div>
+          <strong style="color:var(--success);">✅ Check-in Nocturno</strong>
+          <div style="font-size:0.82rem; color:var(--muted);" id="checkin-min-summary">Completado hoy</div>
+        </div>
+        <button class="chip" style="flex:0; min-height:38px;" onclick="openCheckinEdit()">Editar</button>
+      </div>
+
+      <div id="checkin-expanded">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3>Check-in Nocturno</h3>
+          <span id="checkin-badge" style="font-size:0.8rem; color:var(--warning);">Pendiente</span>
+        </div>
+        <p>Registrá tu cierre del día para sumar VIT, DIS, asegurar tu racha y evitar debuffs.</p>
+
+        <label class="check-row">
+          <span>😴 Dormí más de 6 horas <small style="color:var(--success);">(+50 VIT)</small></span>
+          <input type="checkbox" id="chk-sleep6" onchange="toggleSleepBonus()" />
+        </label>
+
+        <label class="check-row" id="row-sleep75" style="display:none; margin-left:14px;">
+          <span>✨ Bono: Dormí +7.5 horas <small style="color:var(--success);">(+20 VIT)</small></span>
+          <input type="checkbox" id="chk-sleep75" />
+        </label>
+
+        <label class="check-row">
+          <span>🏋️ Entrenamiento realizado <small style="color:var(--success);">(+60 VIT)</small></span>
+          <input type="checkbox" id="chk-train" />
+        </label>
+
+        <label class="check-row">
+          <span>📵 Celular principal &lt; 5 hs <small style="color:var(--warning);">(+80 DIS)</small></span>
+          <input type="checkbox" id="chk-phone5" onchange="togglePhoneBonus()" />
+        </label>
+
+        <label class="check-row" id="row-phone3" style="display:none; margin-left:14px;">
+          <span>🏆 Bono: Celular principal &lt; 3 hs <small style="color:var(--warning);">(+40 DIS)</small></span>
+          <input type="checkbox" id="chk-phone3" />
+        </label>
+
+        <div id="custom-habits-checkin"></div>
+
+        <div class="row" style="margin-top:8px;">
+          <button class="success" id="btn-save-checkin" onclick="submitCheckin()">Guardar Cierre del Día</button>
+          <button id="btn-cancel-checkin-edit" style="display:none; flex:0;" onclick="cancelCheckinEdit()">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: ESTUDIAR -->
+  <section id="tab-estudiar" class="tab-view">
+    <div id="study-setup">
+      <div class="card">
+        <h3>Configurar Sesión</h3>
+        <div class="row" style="margin-bottom:12px;">
+          <button class="chip selected" id="type-pomodoro" onclick="setTimerType('pomodoro')">⏳ Pomodoro</button>
+          <button class="chip" id="type-stopwatch" onclick="setTimerType('stopwatch')">⏱️ Cronómetro</button>
+        </div>
+
+        <div id="pomodoro-config">
+          <p style="font-size:0.85rem;">Ajustá de a 5 minutos o elegí un preset rápido:</p>
+          <div class="row" style="margin-bottom:10px;">
+            <button class="chip" onclick="setPreset(15,0,this)">15+0</button>
+            <button class="chip selected" onclick="setPreset(25,5,this)">25+5</button>
+            <button class="chip" onclick="setPreset(30,5,this)">30+5</button>
+            <button class="chip" onclick="setPreset(40,5,this)">40+5</button>
           </div>
-
-          <div class="stats-grid">
-            <div class="mini-stat">
-              <span class="mini-stat-val" id="stat-codices-gold">0</span>
-              <span class="mini-stat-lbl">🏅 Códices Oro</span>
-            </div>
-            <div class="mini-stat">
-              <span class="mini-stat-val" id="stat-scrolls-read">0</span>
-              <span class="mini-stat-lbl">📜 Pergaminos</span>
-            </div>
-            <div class="mini-stat">
-              <span class="mini-stat-val" id="stat-runes-mastered">0</span>
-              <span class="mini-stat-lbl">🔮 Runas Dom.</span>
-            </div>
-            <div class="mini-stat">
-              <span class="mini-stat-val" id="stat-bosses-defeated">0</span>
-              <span class="mini-stat-lbl">👹 Jefes Vencidos</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- SELECTOR DE AVATARES (5 NUEVOS) -->
-        <div class="card">
-          <h2 class="section-heading">🎭 Avatar del Héroe</h2>
-          <div id="avatar-selector" class="avatar-grid"></div>
-        </div>
-
-        <!-- SELECTOR DE TEMAS (4 NUEVOS + CLÁSICO) -->
-        <div class="card">
-          <h2 class="section-heading">🎨 Tema Visual</h2>
-          <div id="theme-selector" class="theme-grid"></div>
-        </div>
-
-        <!-- RESPALDO E INDEXEDDB SNAPSHOTS -->
-        <div class="card">
-          <h2 class="section-heading">💾 Bóveda de Datos (IndexedDB)</h2>
-          <p class="muted-text">Persistencia offline con snapshots rotativos automáticos y respaldo JSON.</p>
-          <div class="btn-row">
-            <button id="btn-export-json" class="btn btn-secondary">⬇️ Exportar JSON</button>
-            <label class="btn btn-secondary file-btn">
-              ⬆️ Importar JSON
-              <input type="file" id="input-import-json" accept=".json" hidden />
-            </label>
-          </div>
-          <div class="snapshot-box">
-            <label for="select-snapshot" class="field-label">Snapshots rotativos guardados:</label>
-            <div class="btn-row">
-              <select id="select-snapshot" class="form-select"></select>
-              <button id="btn-restore-snapshot" class="btn btn-outline">Restaurar</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== TAB 2: BIBLIOTECA POR CÓDICES ==================== -->
-      <section id="tab-library" class="tab-panel">
-        <div class="card">
-          <div class="row-between">
-            <h2 class="section-heading">📚 Biblioteca de Códices</h2>
-            <div class="btn-row compact">
-              <label class="btn btn-primary btn-sm file-btn">
-                + Cargar .txt
-                <input type="file" id="input-import-txt" accept=".txt" multiple hidden />
-              </label>
-              <button id="btn-open-paste" class="btn btn-secondary btn-sm">📋 Pegar</button>
-            </div>
-          </div>
-          <p class="muted-text">
-            Agrupación automática por <code>CapX[PNy]</code> y <code>CapX[RNy]</code>. Lee los 3 niveles con nota 3 o 4 para ganar la medalla 🏅.
-          </p>
-        </div>
-
-        <!-- MODAL / PANEL PEGAR TEXTO -->
-        <div id="paste-panel" class="card hidden">
-          <h3 class="subsection-heading">Importar Pergamino o Mazo desde Texto</h3>
-          <textarea id="paste-textarea" class="form-textarea" rows="7" placeholder="# PERGAMINO: Cap2[PN1] Estado Tensional&#10;## Introducción&#10;Contenido..."></textarea>
-          <div class="btn-row">
-            <button id="btn-process-paste" class="btn btn-primary">Guardar en Biblioteca</button>
-            <button id="btn-close-paste" class="btn btn-ghost">Cancelar</button>
-          </div>
-        </div>
-
-        <!-- LISTADO DE CÓDICES -->
-        <div id="codices-container" class="codices-list"></div>
-      </section>
-
-      <!-- ==================== TAB 3: LECTOR DE PERGAMINOS ==================== -->
-      <section id="tab-reader" class="tab-panel">
-        <div id="reader-empty" class="card empty-state">
-          <p>📜 Selecciona un Pergamino desde la <strong>Biblioteca</strong> para comenzar a leer.</p>
-          <button class="btn btn-primary" data-goto="tab-library">Ir a Biblioteca</button>
-        </div>
-
-        <div id="reader-active" class="hidden">
-          <div class="card reader-header-card">
-            <div class="row-between">
-              <span id="reader-codex-tag" class="badge badge-info">Cap1 · N1 Panorama</span>
-              <button id="btn-reader-back" class="btn btn-ghost btn-sm">✕ Cerrar</button>
-            </div>
-            <h2 id="reader-title" class="reader-main-title">Título del Pergamino</h2>
-            <div class="reader-progress-wrap">
-              <span id="reader-page-indicator" class="muted-text">Página 1 de 1</span>
-              <div class="progress-track sm">
-                <div id="reader-progress-fill" class="progress-fill" style="width: 100%"></div>
+          <div class="row" style="align-items:flex-end;">
+            <div style="flex:1.4;">
+              <label style="font-size:0.8rem; color:var(--muted);">Enfoque (min)</label>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <button class="chip" style="flex:0; min-width:46px; padding:0;" onclick="adjustFocusMinutes(-5)">-5</button>
+                <input type="number" id="inp-focus" value="25" min="5" max="180" style="margin-bottom:0; text-align:center; font-weight:700;" />
+                <button class="chip" style="flex:0; min-width:46px; padding:0;" onclick="adjustFocusMinutes(5)">+5</button>
               </div>
             </div>
-          </div>
-
-          <!-- PÁGINA DEL PERGAMINO -->
-          <article id="reader-page-card" class="card parchment-page">
-            <h2 id="page-section-title" class="parchment-h2">Sección</h2>
-            <div id="page-section-body" class="parchment-body"></div>
-          </article>
-
-          <!-- CONTROLES DE NAVEGACIÓN Y EVALUACIÓN -->
-          <div class="card reader-nav-card">
-            <div class="btn-row">
-              <button id="btn-prev-page" class="btn btn-secondary">◀ Anterior</button>
-              <button id="btn-next-page" class="btn btn-primary">Siguiente ▶</button>
-            </div>
-
-            <div id="reader-rating-box" class="rating-box hidden">
-              <p class="rating-prompt">✨ ¡Lectura completada! Califica tu dominio (3 o 4 cuenta para 🏅):</p>
-              <div class="rating-grid">
-                <button class="btn-rate r1" data-scroll-grade="1">1 · Confuso</button>
-                <button class="btn-rate r2" data-scroll-grade="2">2 · Regular</button>
-                <button class="btn-rate r3" data-scroll-grade="3">3 · Claro ⭐</button>
-                <button class="btn-rate r4" data-scroll-grade="4">4 · Dominado 🏆</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== TAB 4: ESTUDIAR / ARENA SRS & MINI-JEFE ==================== -->
-      <section id="tab-study" class="tab-panel">
-        <!-- SELECTOR EN CASCADA -->
-        <div class="card">
-          <h2 class="section-heading">⚔️ Arena de Estudio</h2>
-          <div class="cascade-grid">
-            <div class="form-group">
-              <label for="cascade-codex" class="field-label">1. Códice</label>
-              <select id="cascade-codex" class="form-select"></select>
-            </div>
-            <div class="form-group">
-              <label for="cascade-level" class="field-label">2. Nivel / Desafío</label>
-              <select id="cascade-level" class="form-select">
-                <option value="ALL">Todos los niveles (N1 - N3)</option>
-                <option value="N1">N1 — Panorama</option>
-                <option value="N2">N2 — Técnica</option>
-                <option value="N3">N3 — Rigor</option>
-                <option value="BOSS">👹 Mini-Jefe del Códice</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="cascade-mode" class="field-label">3. Modalidad</label>
-              <select id="cascade-mode" class="form-select">
-                <option value="srs">Repaso Inteligente (SRS)</option>
-                <option value="free">Práctica Libre (Todas)</option>
-              </select>
-            </div>
-          </div>
-          <button id="btn-start-study" class="btn btn-primary full-width">Iniciar Sesión</button>
-        </div>
-
-        <!-- ARENA ACTIVA -->
-        <div id="study-arena" class="hidden">
-          <!-- BARRA DE COMBATE MINI-JEFE (SOLO EN MODO BOSS) -->
-          <div id="boss-hud" class="card boss-hud hidden">
-            <div class="row-between">
-              <span id="boss-name" class="boss-title">👹 Guardián del Códice</span>
-              <span id="boss-hp-text" class="badge badge-danger">100 / 100 HP</span>
-            </div>
-            <div class="progress-track danger">
-              <div id="boss-hp-fill" class="progress-fill danger" style="width: 100%"></div>
-            </div>
-            <div class="player-hp-row">
-              <span>❤️ Tu Energía: <strong id="player-hp-text">3 / 3</strong></span>
-              <span id="study-queue-count" class="muted-text">Restantes: 0</span>
-            </div>
-          </div>
-
-          <!-- CONTADOR NORMAL SRS -->
-          <div id="normal-hud" class="study-subbar">
-            <span id="study-deck-badge" class="badge badge-info">N1 · Panorama</span>
-            <span id="study-counter" class="muted-text">1 / 10</span>
-          </div>
-
-          <!-- TARJETA DE PREGUNTA -->
-          <div class="card flashcard">
-            <div id="card-question" class="card-q-text"></div>
-            <div id="card-options" class="mcq-options hidden"></div>
-
-            <button id="btn-show-answer" class="btn btn-primary full-width">Mostrar Respuesta</button>
-
-            <div id="card-answer-box" class="answer-box hidden">
-              <div class="answer-divider">Respuesta</div>
-              <div id="card-answer" class="card-a-text"></div>
-              <div id="card-explanation" class="card-e-box hidden"></div>
-            </div>
-          </div>
-
-          <!-- BOTONES SRS -->
-          <div id="srs-controls" class="card hidden">
-            <p class="rating-prompt">Evalúa tu recuerdo:</p>
-            <div class="rating-grid">
-              <button class="btn-rate r1" data-srs-grade="1">1 · Otra vez</button>
-              <button class="btn-rate r2" data-srs-grade="2">2 · Difícil</button>
-              <button class="btn-rate r3" data-srs-grade="3">3 · Bien</button>
-              <button class="btn-rate r4" data-srs-grade="4">4 · Fácil</button>
+            <div style="flex:1;">
+              <label style="font-size:0.8rem; color:var(--muted);">Descanso (min)</label>
+              <input type="number" id="inp-break" value="5" min="0" max="60" style="margin-bottom:0; text-align:center;" />
             </div>
           </div>
         </div>
 
-        <div id="study-empty" class="card empty-state">
-          <p id="study-empty-msg">Selecciona un Códice y presiona <strong>Iniciar Sesión</strong> para entrenar.</p>
-        </div>
-      </section>
-
-      <!-- ==================== TAB 5: ENFOQUE / POMODORO ==================== -->
-      <section id="tab-focus" class="tab-panel">
-        <div class="card focus-card">
-          <h2 class="section-heading">⏳ Cámara de Concentración</h2>
-          <p class="muted-text">Completa ciclos de estudio profundo para ganar +50 XP de bonificación.</p>
-
-          <div class="form-group">
-            <label for="focus-codex-select" class="field-label">Códice en estudio (opcional):</label>
-            <select id="focus-codex-select" class="form-select"></select>
-          </div>
-
-          <div class="timer-presets">
-            <button class="btn btn-outline btn-sm preset-btn active" data-mins="25">25m Estudio</button>
-            <button class="btn btn-outline btn-sm preset-btn" data-mins="50">50m Profundo</button>
-            <button class="btn btn-outline btn-sm preset-btn" data-mins="5">5m Descanso</button>
-          </div>
-
-          <div class="timer-display" id="timer-display">25:00</div>
-
-          <div class="btn-row">
-            <button id="btn-timer-start" class="btn btn-primary">▶ Iniciar</button>
-            <button id="btn-timer-pause" class="btn btn-secondary">⏸ Pausar</button>
-            <button id="btn-timer-reset" class="btn btn-ghost">↺ Reiniciar</button>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- MODAL DE REASIGNACIÓN DE CÓDICE / NIVEL -->
-    <div id="reassign-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-      <div class="modal-card">
-        <h3 class="section-heading">🧭 Reasignar Códice y Nivel</h3>
-        <p id="reassign-item-title" class="muted-text"></p>
-
-        <div class="form-group">
-          <label for="reassign-cap-num" class="field-label">Número de Capítulo (CapX):</label>
-          <input type="number" id="reassign-cap-num" class="form-input" min="1" max="99" value="1" />
+        <div id="stopwatch-config" style="display:none;">
+          <p style="font-size:0.86rem;">Cronómetro ascendente sin límite. Ideal para medir cuánto tiempo te lleva leer un pergamino o completar una runa. Tocá <strong>Finalizar</strong> al terminar para acreditar los minutos y su XP.</p>
         </div>
 
-        <div class="form-group">
-          <label for="reassign-codex-name" class="field-label">Nombre del Códice:</label>
-          <input type="text" id="reassign-codex-name" class="form-input" placeholder="Ej: Estado Tensional" />
-        </div>
-
-        <div class="form-group">
-          <label for="reassign-level" class="field-label">Nivel Pedagógico:</label>
-          <select id="reassign-level" class="form-select">
-            <option value="N1">N1 — Panorama</option>
-            <option value="N2">N2 — Técnica</option>
-            <option value="N3">N3 — Rigor</option>
+        <div style="margin-top:12px;">
+          <label style="font-size:0.8rem; color:var(--muted);">Modo de estudio</label>
+          <select id="inp-mode" onchange="onStudyModeChange()">
+            <option value="external">Enfoque Externo (libros / ejercicios)</option>
+            <option value="scroll">Leer Pergamino (e-reader integrado)</option>
+            <option value="active">Repaso Activo (Runas / tarjetas)</option>
           </select>
         </div>
 
-        <div class="btn-row">
-          <button id="btn-save-reassign" class="btn btn-primary">Guardar Cambios</button>
-          <button id="btn-cancel-reassign" class="btn btn-ghost">Cancelar</button>
+        <!-- SELECTOR EN CASCADA POR CÓDICE Y NIVEL -->
+        <div id="cascade-select-wrap" style="display:none; background:var(--bg); padding:12px; border-radius:12px; border:1px solid var(--surface-2); margin-bottom:10px;">
+          <label style="font-size:0.8rem; color:var(--muted);">1. Códice (Capítulo)</label>
+          <select id="inp-codex" onchange="onStudyCodexChange()"></select>
+
+          <label style="font-size:0.8rem; color:var(--muted);">2. Nivel de profundidad</label>
+          <select id="inp-codex-level" onchange="onStudyLevelChange()">
+            <option value="all">Todos los niveles</option>
+            <option value="1">N1 · Panorama (Conceptual)</option>
+            <option value="2">N2 · Técnica (Operativo)</option>
+            <option value="3">N3 · Rigor (Examen)</option>
+          </select>
+
+          <div id="scroll-select-wrap" style="display:none;">
+            <label style="font-size:0.8rem; color:var(--muted);">3. Pergamino a leer</label>
+            <select id="inp-scroll" style="margin-bottom:0;"></select>
+          </div>
+
+          <div id="deck-select-wrap" style="display:none;">
+            <label style="font-size:0.8rem; color:var(--muted);">3. Mazo de Runas a repasar</label>
+            <select id="inp-deck" style="margin-bottom:0;"></select>
+          </div>
+        </div>
+
+        <button class="primary" onclick="startSession()">Iniciar Sesión</button>
+      </div>
+
+      <!-- JEFE SEMANAL -->
+      <div class="card" style="border-color: rgba(192, 132, 252, 0.35);">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="color:var(--purple); margin:0;">🐉 Jefe Semanal Global</h3>
+          <span class="badge" id="boss-status-badge" style="color:var(--purple);">Disponible</span>
+        </div>
+        <p style="margin-top:8px;" id="boss-desc">Examen de hasta 15 preguntas priorizando tus runas más falladas de toda la biblioteca. Derrotarlo otorga <strong>+120 XP de Sabiduría (SAB)</strong>.</p>
+        <button class="boss-btn" id="btn-start-boss" onclick="startBossFight()">Desafiar al Jefe Semanal</button>
+      </div>
+    </div>
+
+    <!-- SESIÓN ACTIVA -->
+    <div id="study-running" style="display:none;">
+      <div id="view-external" class="card">
+        <div style="text-align:center; color:var(--primary); font-weight:700;" id="ext-phase">ENFOQUE</div>
+        <div class="timer-big" id="ext-clock">25:00</div>
+        <p style="text-align:center;" id="ext-hint">Sin pausar sesiones de 20+ min ganás +20 XP de Disciplina.</p>
+        <div class="row">
+          <button id="btn-pause" onclick="togglePause()">Pausar</button>
+          <button class="danger" id="btn-end-ext" onclick="handleEndAction()">Terminar</button>
+        </div>
+      </div>
+
+      <div id="view-active">
+        <div class="timer-compact" id="normal-active-bar">
+          <span id="act-phase" style="font-size:0.85rem;">REPASO</span>
+          <span id="act-clock" style="font-size:1.25rem; color:var(--primary); font-variant-numeric:tabular-nums;">25:00</span>
+          <div style="display:flex; gap:6px;">
+            <button class="chip" id="btn-pause-act" style="padding:4px 10px;" onclick="togglePause()">Pausar</button>
+            <button class="chip danger" id="btn-end-act" style="padding:4px 10px;" onclick="handleEndAction()">Salir</button>
+          </div>
+        </div>
+
+        <!-- E-READER DE PERGAMINO EN SESIÓN -->
+        <div class="card" id="scroll-arena" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:var(--muted); margin-bottom:4px;">
+            <strong id="reader-title" style="color:var(--primary);">Pergamino</strong>
+            <span id="reader-page-info">Pág. 1 de 1 · 100%</span>
+          </div>
+          <div class="xp-bar-bg" style="height:6px; margin-bottom:10px;"><div id="reader-progress-bar" class="xp-bar-fill"></div></div>
+
+          <div class="reader-page" id="reader-content"></div>
+
+          <div class="row" id="reader-nav-controls">
+            <button id="btn-prev-page" onclick="changeReaderPage(-1)">◀ Anterior</button>
+            <button class="primary" id="btn-next-page" onclick="changeReaderPage(1)">Siguiente ▶</button>
+          </div>
+          <button class="success" style="width:100%; margin-top:8px;" onclick="openScrollRatingPanel()">Registrar lectura y cerrar</button>
+        </div>
+
+        <!-- PANEL DE CALIFICACIÓN DE LECTURA (1 AL 4) -->
+        <div class="card" id="scroll-rating-panel" style="display:none; border-color:var(--primary);">
+          <h3 style="color:var(--primary);">📜 Cierre de Lectura</h3>
+          <p id="rating-progress-summary">Avance registrado: 100%.</p>
+          <p style="font-size:0.88rem; color:var(--text);">¿Qué tan clara te quedó esta lectura? (Nota 3 o 4 cuenta para la Medalla Dorada 🏅 del Códice)</p>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+            <button class="danger" style="min-height:54px; font-size:0.9rem;" onclick="submitScrollRating(1, false)">1 · Disperso<br><small style="font-weight:400;">Repaso urgente</small></button>
+            <button class="warning" style="min-height:54px; font-size:0.9rem;" onclick="submitScrollRating(2, false)">2 · Difuso<br><small style="font-weight:400;">Repasar pronto</small></button>
+            <button class="chip" style="min-height:54px; font-size:0.9rem; background:var(--primary-dark);" onclick="submitScrollRating(3, false)">3 · Claro<br><small style="font-weight:400;">Repaso normal</small></button>
+            <button class="success" style="min-height:54px; font-size:0.9rem;" onclick="submitScrollRating(4, false)">4 · Dominado<br><small style="font-weight:400;">Fijado</small></button>
+          </div>
+
+          <div id="rating-linked-deck-box" style="display:none; border-top:1px solid var(--surface-2); padding-top:10px; margin-top:6px;">
+            <p style="font-size:0.82rem; margin-bottom:6px;">Runas del mismo nivel/mazo: <strong id="rating-linked-deck-name"></strong></p>
+            <button class="primary" onclick="submitScrollRating(3, true)">Guardar (Claro) e ir a las Runas ▶</button>
+          </div>
+        </div>
+
+        <!-- HUD JEFE / MINI-JEFE -->
+        <div class="card" id="boss-hud" style="display:none; padding:12px; border-color:var(--purple);">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong id="boss-hud-title" style="color:var(--purple);">🐉 Guardián del Olvido</strong>
+            <span id="boss-hp-text" style="font-weight:700;">HP: 15 / 15</span>
+          </div>
+          <div class="xp-bar-bg"><div id="boss-hp-bar" class="hp-bar-fill"></div></div>
+          <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
+            <span id="boss-player-lives">Tus intentos: ❤️❤️❤️</span>
+            <button class="chip danger" style="min-height:30px; padding:2px 10px;" onclick="abortSession()">Huir</button>
+          </div>
+        </div>
+
+        <!-- ARENA DE TARJETAS -->
+        <div class="card" id="card-arena">
+          <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted); margin-bottom:8px;">
+            <span id="card-deck-name">Mazo</span>
+            <span id="card-queue-count">Restantes: 0</span>
+          </div>
+
+          <div class="flashcard-box" id="card-question"></div>
+
+          <div id="fc-controls">
+            <button class="primary" id="btn-show-ans" onclick="revealAnswer()">Mostrar Respuesta</button>
+            <div id="fc-answer-area" style="display:none;">
+              <div class="flashcard-box" style="background:var(--surface-2); min-height:100px; margin-top:10px;" id="card-answer"></div>
+              <div class="row">
+                <button class="danger" onclick="rateCard(1)">No la sabía</button>
+                <button class="warning" onclick="rateCard(2)">Dudé</button>
+                <button class="success" onclick="rateCard(3)">Fácil</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="mc-controls" style="display:none;">
+            <div id="mc-options"></div>
+            <div id="mc-explanation" style="display:none; padding:10px; background:var(--bg); border-radius:10px; margin:10px 0; font-size:0.9rem; color:var(--muted); overflow-x:auto;"></div>
+            <button class="primary" id="btn-mc-next" style="display:none;" onclick="nextCard()">Siguiente</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: BIBLIOTECA UNIFICADA POR CÓDICES -->
+  <section id="tab-biblioteca" class="tab-view">
+    <div class="row" style="margin-bottom:12px;">
+      <button class="chip selected" id="subtab-btn-codices" onclick="switchLibrarySubtab('codices')">🏛️ Códices</button>
+      <button class="chip" id="subtab-btn-importar" onclick="switchLibrarySubtab('importar')">📥 Cargar / Asignar</button>
+    </div>
+
+    <!-- LECTOR LIBRE SIN TEMPORIZADOR (ACCESIBLE DESDE CÓDICES) -->
+    <div class="card" id="standalone-reader-card" style="display:none; border-color:var(--primary);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <strong id="st-reader-title" style="color:var(--primary);">Pergamino</strong>
+        <button class="chip" style="flex:0; min-height:34px; padding:2px 10px;" onclick="closeStandaloneReader()">Cerrar</button>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:0.8rem; color:var(--muted);">
+        <span id="st-reader-page-info">Pág. 1 de 1 · 100%</span>
+        <span id="st-reader-last-note"></span>
+      </div>
+      <div class="xp-bar-bg" style="height:6px; margin-bottom:10px;"><div id="st-reader-progress-bar" class="xp-bar-fill"></div></div>
+
+      <div class="reader-page" id="st-reader-content"></div>
+
+      <div class="row" style="margin-bottom:8px;">
+        <button id="st-btn-prev" onclick="changeStandalonePage(-1)">◀ Anterior</button>
+        <button class="primary" id="st-btn-next" onclick="changeStandalonePage(1)">Siguiente ▶</button>
+      </div>
+
+      <div style="background:var(--bg); padding:10px; border-radius:10px; border:1px solid var(--surface-2);">
+        <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">Calificar esta lectura (nota 3 o 4 suma para la Medalla 🏅):</div>
+        <div class="row">
+          <button class="chip danger" style="font-size:0.78rem; padding:4px;" onclick="rateStandaloneScroll(1)">1·Disperso</button>
+          <button class="chip warning" style="font-size:0.78rem; padding:4px;" onclick="rateStandaloneScroll(2)">2·Difuso</button>
+          <button class="chip" style="font-size:0.78rem; padding:4px; background:var(--primary-dark);" onclick="rateStandaloneScroll(3)">3·Claro</button>
+          <button class="chip success" style="font-size:0.78rem; padding:4px;" onclick="rateStandaloneScroll(4)">4·Dominado</button>
         </div>
       </div>
     </div>
 
-    <!-- BOTTOM NAVIGATION BAR (5 PESTAÑAS) -->
-    <nav class="bottom-nav" aria-label="Navegación principal">
-      <button class="nav-item active" data-tab="tab-home">
-        <span class="nav-icon">🧙‍♂️</span>
-        <span class="nav-label">Héroe</span>
-      </button>
-      <button class="nav-item" data-tab="tab-library">
-        <span class="nav-icon">📚</span>
-        <span class="nav-label">Códices</span>
-      </button>
-      <button class="nav-item" data-tab="tab-reader">
-        <span class="nav-icon">📜</span>
-        <span class="nav-label">Leer</span>
-      </button>
-      <button class="nav-item" data-tab="tab-study">
-        <span class="nav-icon">⚔️</span>
-        <span class="nav-label">Estudiar</span>
-      </button>
-      <button class="nav-item" data-tab="tab-focus">
-        <span class="nav-icon">⏳</span>
-        <span class="nav-label">Enfoque</span>
-      </button>
-    </nav>
-  </div>
+    <!-- CREADOR / EDITOR DE PERGAMINO -->
+    <div class="card" id="scroll-editor-card" style="display:none; border-color:var(--primary);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 id="scroll-editor-title" style="margin:0; color:var(--primary);">📜 Nuevo Pergamino</h3>
+        <button class="chip" style="flex:0;" onclick="closeScrollEditor()">Cerrar</button>
+      </div>
 
-  <script src="app.js"></script>
+      <label class="file-btn primary" style="margin-bottom:12px;">
+        📂 Reemplazar / Cargar contenido desde .txt
+        <input type="file" accept=".txt,.md,text/plain" onchange="replaceScrollFromFile(event)" />
+      </label>
+      <p id="scr-edit-hint" style="font-size:0.8rem; margin-top:-6px; margin-bottom:10px; display:none;">
+        Al subir un nuevo <code>.txt</code> y guardar, se reemplaza el texto conservando tu avance y nota.
+      </p>
+
+      <label style="font-size:0.8rem; color:var(--muted);">Título (ej: Cap2[PN1] Estado Tensional)</label>
+      <input type="text" id="scr-title" placeholder="Ej: Cap2[PN1] Estado Tensional" />
+
+      <div class="row">
+        <div>
+          <label style="font-size:0.8rem; color:var(--muted);">Códice (Capítulo)</label>
+          <input type="text" id="scr-codex-code" placeholder="Ej: Cap2 - Estado Tensional" />
+        </div>
+        <div>
+          <label style="font-size:0.8rem; color:var(--muted);">Nivel del Códice</label>
+          <select id="scr-codex-lvl">
+            <option value="0">Sin nivel</option>
+            <option value="1">N1 · Panorama</option>
+            <option value="2">N2 · Técnica</option>
+            <option value="3">N3 · Rigor</option>
+          </select>
+        </div>
+      </div>
+
+      <label style="font-size:0.8rem; color:var(--muted);">Mazo vinculado (opcional)</label>
+      <select id="scr-linked-deck">
+        <option value="">Automático por nivel / Ninguno</option>
+      </select>
+
+      <label style="font-size:0.8rem; color:var(--muted);">Contenido (## salto de página, ### subtítulo ámbar, - listas y LaTeX)</label>
+      <textarea id="scr-body" style="min-height:160px;" placeholder="# PERGAMINO: Cap2[PN1] Estado Tensional&#10;&#10;## Concepto Fundamental&#10;El tensor de tensiones $\underline{\sigma}$ describe las fuerzas internas..."></textarea>
+
+      <div class="row">
+        <button class="success" onclick="saveScroll()">Guardar Pergamino</button>
+        <button onclick="closeScrollEditor()">Cancelar</button>
+      </div>
+    </div>
+
+    <!-- EDITOR DE MAZO Y TARJETAS -->
+    <div class="card" id="deck-editor-card" style="display:none; border-color: var(--primary);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0; color:var(--primary);">✏️ Editar Mazo de Runas</h3>
+        <button class="chip" style="flex:0;" onclick="closeDeckEditor()">Cerrar</button>
+      </div>
+
+      <label style="font-size:0.8rem; color:var(--muted);">Nombre del mazo (ej: Cap2[RN1] Estado Tensional)</label>
+      <input type="text" id="edit-deck-name" />
+
+      <div class="row" style="margin-bottom:10px;">
+        <div>
+          <label style="font-size:0.8rem; color:var(--muted);">Códice asignado</label>
+          <input type="text" id="edit-deck-codex" placeholder="Ej: Cap2 - Estado Tensional" style="margin-bottom:0;" />
+        </div>
+        <div>
+          <label style="font-size:0.8rem; color:var(--muted);">Nivel</label>
+          <select id="edit-deck-lvl" style="margin-bottom:0;">
+            <option value="0">Sin nivel</option>
+            <option value="1">N1 · Panorama</option>
+            <option value="2">N2 · Técnica</option>
+            <option value="3">N3 · Rigor</option>
+          </select>
+        </div>
+      </div>
+      <button class="chip success" style="width:100%; margin-bottom:12px;" onclick="saveDeckMeta()">Guardar datos del mazo</button>
+
+      <div id="card-edit-form" style="display:none; background:var(--bg); padding:12px; border-radius:12px; border:1px solid var(--surface-2); margin-bottom:12px;">
+        <strong id="card-form-title" style="display:block; margin-bottom:8px; color:var(--primary);">Editando Runa</strong>
+
+        <label style="font-size:0.8rem; color:var(--muted);">Tipo de tarjeta</label>
+        <select id="edit-card-type" onchange="toggleEditCardType()">
+          <option value="fc">Flashcard (Pregunta / Respuesta)</option>
+          <option value="mc">Opción Múltiple (a, b, c, d)</option>
+        </select>
+
+        <label style="font-size:0.8rem; color:var(--muted);">Pregunta (P:)</label>
+        <textarea id="edit-card-q" style="min-height:80px;"></textarea>
+
+        <div id="edit-fc-fields">
+          <label style="font-size:0.8rem; color:var(--muted);">Respuesta (R:)</label>
+          <textarea id="edit-card-ans-fc" style="min-height:80px;"></textarea>
+        </div>
+
+        <div id="edit-mc-fields" style="display:none;">
+          <label style="font-size:0.8rem; color:var(--muted);">Opciones</label>
+          <input type="text" id="edit-opt-a" placeholder="Opción a)" />
+          <input type="text" id="edit-opt-b" placeholder="Opción b)" />
+          <input type="text" id="edit-opt-c" placeholder="Opción c) (opcional)" />
+          <input type="text" id="edit-opt-d" placeholder="Opción d) (opcional)" />
+
+          <label style="font-size:0.8rem; color:var(--muted);">Letra correcta (R:)</label>
+          <select id="edit-card-ans-mc">
+            <option value="a">a</option>
+            <option value="b">b</option>
+            <option value="c">c</option>
+            <option value="d">d</option>
+          </select>
+
+          <label style="font-size:0.8rem; color:var(--muted);">Explicación opcional (E:)</label>
+          <textarea id="edit-card-exp" style="min-height:65px;"></textarea>
+        </div>
+
+        <label style="font-size:0.8rem; color:var(--muted);">Control de progreso de esta pregunta</label>
+        <select id="edit-card-srs">
+          <option value="keep">Mantener progreso actual (aciertos/fallos)</option>
+          <option value="hard">Marcar como difícil (repasar hoy)</option>
+          <option value="reset">Reiniciar como nueva (sin historial)</option>
+          <option value="mastered">Marcar como acertada / dominada</option>
+        </select>
+
+        <div class="row">
+          <button class="success" onclick="saveEditedCard()">Guardar runa</button>
+          <button onclick="cancelCardEdit()">Cancelar</button>
+          <button class="danger" id="btn-delete-card" style="flex:0;" onclick="deleteEditedCard()">Borrar</button>
+        </div>
+      </div>
+
+      <div class="row" style="margin-bottom:10px;">
+        <button class="chip selected" id="flt-all" onclick="setEditorFilter('all')">Todas</button>
+        <button class="chip" id="flt-hard" onclick="setEditorFilter('hard')">Difíciles</button>
+        <button class="chip" id="flt-new" onclick="setEditorFilter('new')">Nuevas</button>
+      </div>
+
+      <button class="primary" style="margin-bottom:10px;" onclick="openNewCardForm()">+ Agregar runa al mazo</button>
+      <div id="edit-cards-list"></div>
+    </div>
+
+    <!-- SUBVISTA A: CÓDICES UNIFICADOS -->
+    <div id="lib-codices">
+      <div class="card" style="padding:12px 14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div>
+            <h3 style="margin:0;">Biblioteca de Códices</h3>
+            <div style="font-size:0.78rem; color:var(--muted);">Agrupación automática por <code>CapX[PNy]</code> y <code>CapX[RNy]</code></div>
+          </div>
+          <label class="file-btn chip primary" style="width:auto;">
+            📂 Subir .txt (auto)
+            <input type="file" accept=".txt,.md,text/plain" multiple onchange="smartImportFiles(event)" />
+          </label>
+        </div>
+      </div>
+
+      <div id="codices-container"></div>
+    </div>
+
+    <!-- SUBVISTA B: CARGAR, CREAR Y REASIGNAR EXISTENTES -->
+    <div id="lib-importar" style="display:none;">
+      <div class="card">
+        <h3>📥 Carga Inteligente de Archivos (.txt)</h3>
+        <p style="font-size:0.84rem;">Seleccioná uno o varios archivos <code>CapX[PNy]...txt</code> (Pergaminos) y <code>CapX[RNy]...txt</code> (Runas) a la vez. La app detecta automáticamente si es lectura o mazo y lo ubica en su Códice y Nivel.</p>
+        <label class="file-btn primary">
+          📂 Seleccionar archivos .txt (Pergaminos y/o Runas)
+          <input type="file" accept=".txt,.md,text/plain" multiple onchange="smartImportFiles(event)" />
+        </label>
+        <div id="smart-import-log" style="margin-top:10px; font-size:0.85rem;"></div>
+      </div>
+
+      <!-- SELECTOR PARA REASIGNAR PERGAMINOS O MAZOS EXISTENTES A UN CÓDICE -->
+      <div class="card">
+        <h3>🗂️ Reasignar Existentes a un Códice</h3>
+        <p style="font-size:0.82rem;">Mové pergaminos o mazos cargados anteriormente (o sin prefijo) hacia cualquier Códice y Nivel:</p>
+
+        <label style="font-size:0.8rem; color:var(--muted);">1. Elegí el elemento existente</label>
+        <select id="reassign-item-select"></select>
+
+        <label style="font-size:0.8rem; color:var(--muted);">2. Códice destino (elegí uno o escribí uno nuevo)</label>
+        <select id="reassign-codex-preset" onchange="onReassignPresetChange()"></select>
+        <input type="text" id="reassign-codex-name" placeholder="Ej: Cap2 - Estado Tensional" />
+
+        <label style="font-size:0.8rem; color:var(--muted);">3. Nivel dentro del Códice</label>
+        <select id="reassign-codex-level">
+          <option value="1">N1 · Panorama</option>
+          <option value="2">N2 · Técnica</option>
+          <option value="3">N3 · Rigor</option>
+          <option value="0">Quitar de Códice (Suelto)</option>
+        </select>
+
+        <button class="primary" onclick="commitReassignToCodex()">Asignar al Códice</button>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h3 style="margin:0;">✍️ Crear Manualmente</h3>
+          <button class="chip" style="flex:0;" onclick="openScrollEditor(null)">+ Nuevo Pergamino</button>
+        </div>
+        <p style="font-size:0.82rem;">Pegá bloques de Runas manualmente si no tenés el archivo <code>.txt</code>:</p>
+        <input type="text" id="imp-deck-name" placeholder="Nombre del mazo (ej: Cap2[RN1] Estado Tensional)" />
+        <textarea id="imp-text" style="min-height:110px;" placeholder="# MAZO: Cap2[RN1] Estado Tensional&#10;&#10;P: ¿Qué condición garantiza el equilibrio local de momentos?&#10;a) $\sigma_{ij} = -\sigma_{ji}$&#10;b) $\sigma_{ij} = \sigma_{ji}$&#10;R: b&#10;E: La simetría del tensor de tensiones anula el par interno."></textarea>
+        <div class="row">
+          <button onclick="previewImport()">Validar formato</button>
+          <button class="primary" id="btn-do-import" style="display:none;" onclick="commitImport()">Importar válidas</button>
+        </div>
+        <div id="imp-preview" style="margin-top:10px; font-size:0.9rem;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: HÉROE -->
+  <section id="tab-heroe" class="tab-view">
+    <div class="card">
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:10px;">
+        <span id="hero-avatar-big" style="font-size:2.8rem;">🧙‍♂️</span>
+        <div>
+          <h2 id="hero-rank" style="margin:0;">Mago Aprendiz (Nvl 1)</h2>
+          <p id="hero-total-xp" style="margin:2px 0 0 0;">XP Total acumulada: 0 XP</p>
+        </div>
+      </div>
+
+      <div class="room-box" style="margin-bottom:12px;">
+        <div style="font-size:0.8rem; color:var(--muted);">Santuario del Estudio</div>
+        <div class="room-items" id="room-items">🕯️ 📖</div>
+        <div style="font-size:0.78rem; color:var(--muted);" id="room-caption">Subí de nivel, ganá medallas doradas y vencé jefes para equipar tu sala.</div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-box">
+          <strong style="color:#38bdf8;">Conocimiento (INT)</strong>
+          <div style="font-size:1.2rem; font-weight:800;" id="stat-int">Nvl 1 (0 XP)</div>
+          <div style="font-size:0.74rem; color:var(--muted);">Estudio, cronómetro y runas</div>
+        </div>
+        <div class="stat-box">
+          <strong style="color:#22c55e;">Vitalidad (VIT)</strong>
+          <div style="font-size:1.2rem; font-weight:800;" id="stat-vit">Nvl 1 (0 XP)</div>
+          <div style="font-size:0.74rem; color:var(--muted);">Sueño +6h/+7.5h y entrenamiento</div>
+        </div>
+        <div class="stat-box">
+          <strong style="color:#f59e0b;">Disciplina (DIS)</strong>
+          <div style="font-size:1.2rem; font-weight:800;" id="stat-dis">Nvl 1 (0 XP)</div>
+          <div style="font-size:0.74rem; color:var(--muted);">Celular &lt;5h/&lt;3h y enfoque</div>
+        </div>
+        <div class="stat-box">
+          <strong style="color:#c084fc;">Sabiduría (SAB)</strong>
+          <div style="font-size:1.2rem; font-weight:800;" id="stat-sab">Nvl 1 (0 XP)</div>
+          <div style="font-size:0.74rem; color:var(--muted);">Misiones, Códices y Jefes</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Hazañas y Resumen</h3>
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div style="font-size:0.8rem; color:var(--muted);">Minutos esta semana</div>
+          <strong style="font-size:1.2rem;" id="wk-mins">0 min</strong>
+        </div>
+        <div class="stat-box">
+          <div style="font-size:0.8rem; color:var(--muted);">Medallas Doradas</div>
+          <strong style="font-size:1.2rem;" id="hero-medals">🏅 0</strong>
+        </div>
+        <div class="stat-box">
+          <div style="font-size:0.8rem; color:var(--muted);">Jefes derrotados</div>
+          <strong style="font-size:1.2rem;" id="wk-bosses">0</strong>
+        </div>
+        <div class="stat-box">
+          <div style="font-size:0.8rem; color:var(--muted);">Racha de 2h+ estudio</div>
+          <strong style="font-size:1.2rem;" id="hero-deep-streak">0 / 3 días</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Avatares Desbloqueables (10)</h3>
+      <p style="font-size:0.8rem;">Cumplí los requisitos de nivel, atributos, medallas y jefes para desbloquear nuevos avatares:</p>
+      <div class="unlock-grid" id="avatar-selector"></div>
+    </div>
+
+    <div class="card">
+      <h3>Temas Visuales Desbloqueables (9)</h3>
+      <p style="font-size:0.8rem;">Paletas oscuras progresivas desde Abismo Cobalto hasta Cobre y Dorado:</p>
+      <div class="unlock-grid" id="theme-selector"></div>
+    </div>
+
+    <div class="card">
+      <h3>Historial Reciente (Últimos 15)</h3>
+      <p style="font-size:0.8rem;">Tocá <strong>✕</strong> para eliminar un registro y descontar su XP.</p>
+      <div id="events-list" style="font-size:0.9rem; color:var(--muted);">Sin actividad registrada aún.</div>
+    </div>
+  </section>
+
+  <!-- TAB 5: MÁS -->
+  <section id="tab-mas" class="tab-view">
+    <div class="card" id="backup-alert" style="display:none; border-color: var(--warning);">
+      <h3 style="color:var(--warning);">⚠️ Respaldo recomendado</h3>
+      <p id="backup-alert-text">Pasaron varios días desde tu último backup o acumulaste contenido nuevo.</p>
+      <button class="warning" style="width:100%;" onclick="exportBackup()">Guardar copia de seguridad ahora</button>
+    </div>
+
+    <div class="card">
+      <h3>Hábitos Personalizados</h3>
+      <p>Agregá hábitos propios para marcar en tu check-in nocturno:</p>
+      <input type="text" id="hab-name" placeholder="Ej: Leer 20 páginas / Sin azúcar" />
+      <div class="row">
+        <select id="hab-attr">
+          <option value="VIT">Vitalidad (VIT)</option>
+          <option value="DIS">Disciplina (DIS)</option>
+          <option value="INT">Conocimiento (INT)</option>
+          <option value="SAB">Sabiduría (SAB)</option>
+        </select>
+        <input type="number" id="hab-xp" value="30" min="5" max="150" placeholder="XP" />
+      </div>
+      <button class="primary" onclick="addCustomHabit()">Agregar Hábito</button>
+      <div id="custom-habits-list" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="card">
+      <h3>Copia de Seguridad y Almacenamiento</h3>
+      <p id="backup-status">Último respaldo: Nunca</p>
+      <button class="primary" style="margin-bottom:10px;" onclick="exportBackup()">Exportar / Compartir Backup (.json)</button>
+      <label style="display:block; margin-top:10px; font-size:0.9rem; color:var(--muted);">Restaurar desde archivo:</label>
+      <input type="file" accept=".json" onchange="importBackup(event)" />
+
+      <div class="stat-box" style="margin-top:10px;">
+        <div style="display:flex; justify-content:space-between; font-size:0.82rem; margin-bottom:4px;">
+          <span style="color:var(--muted);">Datos StudyRPG (Códices y progreso):</span>
+          <strong id="storage-data-size">Calculando...</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:0.82rem;">
+          <span style="color:var(--muted);">Espacio total en el teléfono:</span>
+          <strong id="storage-device-quota">Calculando...</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="border-color: rgba(239, 68, 68, 0.35);">
+      <h3 style="color:#fca5a5;">Reiniciar Avance</h3>
+      <p>Elimina todos tus registros, XP, nivel, atributos y racha para empezar desde cero, <strong>manteniendo intactos tus códices, pergaminos y mazos</strong>.</p>
+      <button class="danger" style="width:100%;" onclick="resetProgress()">Reiniciar avance (conservar biblioteca)</button>
+    </div>
+
+    <div class="version-footer">StudyRPG · Versión 5.0 (Códices, Progresión 20 y Cronómetro)</div>
+  </section>
+</main>
+
+<nav>
+  <button class="active" data-tab="hoy" onclick="switchTab('hoy')"><span class="icon">🏠</span>Hoy</button>
+  <button data-tab="estudiar" onclick="switchTab('estudiar')"><span class="icon">⏱</span>Estudiar</button>
+  <button data-tab="biblioteca" onclick="switchTab('biblioteca')"><span class="icon">📚</span>Biblioteca</button>
+  <button data-tab="heroe" onclick="switchTab('heroe')"><span class="icon">🧙</span>Héroe</button>
+  <button data-tab="mas" onclick="switchTab('mas')"><span class="icon">⚙</span>Más</button>
+</nav>
+
+<script src="app.js"></script>
 </body>
 </html>
