@@ -2218,16 +2218,6 @@ let timer = {
   type: 'pomodoro',
   running: false,
   paused: false,
-  phase: 'focus',
-  focusMins: 25,
-  breakMins: 5,
-  endTime: 0,
-  remainingMs: 0,
-  elapsedBeforePauseMs: 0,
-  segmentStartTime: 0,let timer = {
-  type: 'pomodoro',
-  running: false,
-  paused: false,
   completing: false,
   activeBreakClaimed: false,
   phase: 'focus',
@@ -2244,13 +2234,6 @@ let timer = {
 };
 
 let bossFight = { active: false, isMiniBoss: false, isHardChallenge: false, codexCode: '', maxHp: 15, hp: 15, lives: 3, combo: 0 };
-  wasPaused: false,
-  mode: 'external',
-  intervalId: null,
-  wakeLock: null
-};
-
-let bossFight = { active: false, isMiniBoss: false, codexCode: '', maxHp: 15, hp: 15, lives: 3 };
 
 function setTimerType(type) {
   timer.type = type;
