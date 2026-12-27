@@ -83,6 +83,15 @@
       <button class="primary" style="margin-top:12px;" onclick="switchTab('estudiar')">Empezar a estudiar</button>
     </div>
 
+    <div class="card" id="hard-challenge-card" style="border-color: rgba(245, 158, 11, 0.35);">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0; color:var(--warning); font-size:1rem;">🎯 Reto Diario: 5 Difíciles</h3>
+        <span class="badge" id="hard-challenge-badge" style="color:var(--warning);">Disponible</span>
+      </div>
+      <p style="font-size:0.84rem; margin-top:6px;">Superá tus 5 runas con más fallos hoy para ganar <strong>+35 SAB y +35 DIS</strong>.</p>
+      <button class="warning" id="btn-hard-challenge" style="width:100%;" onclick="startHardChallenge()">Iniciar Reto de 5 Difíciles</button>
+    </div>
+
     <!-- CHECK-IN NOCTURNO COLAPSABLE Y EDITABLE -->
     <div class="card" id="checkin-card">
       <div id="checkin-minimized" style="display:none; justify-content:space-between; align-items:center; gap:8px;">
@@ -226,6 +235,7 @@
         <div style="text-align:center; color:var(--primary); font-weight:700;" id="ext-phase">ENFOQUE</div>
         <div class="timer-big" id="ext-clock">25:00</div>
         <p style="text-align:center;" id="ext-hint">Sin pausar sesiones de 20+ min ganás +20 XP de Disciplina.</p>
+        <button class="success" id="btn-active-break-ext" style="display:none; width:100%; margin-bottom:10px;" onclick="claimActiveBreak()">🧘 Pausa activa hecha: estiré / tomé agua (+20 VIT)</button>
         <div class="row">
           <button id="btn-pause" onclick="togglePause()">Pausar</button>
           <button class="danger" id="btn-end-ext" onclick="handleEndAction()">Terminar</button>
@@ -582,26 +592,34 @@
         <div style="font-size:0.78rem; color:var(--muted);" id="room-caption">Subí de nivel, ganá medallas doradas y vencé jefes para equipar tu sala.</div>
       </div>
 
+      <div class="radar-wrap">
+        <svg id="attr-radar" viewBox="0 0 240 240" width="220" height="220" aria-label="Distribución de atributos"></svg>
+      </div>
+
       <div class="stat-grid">
         <div class="stat-box">
           <strong style="color:#38bdf8;">Conocimiento (INT)</strong>
-          <div style="font-size:1.2rem; font-weight:800;" id="stat-int">Nvl 1 (0 XP)</div>
-          <div style="font-size:0.74rem; color:var(--muted);">Estudio, cronómetro y runas</div>
+          <div style="font-size:1.12rem; font-weight:800;" id="stat-int">Nvl 1 (0 XP)</div>
+          <div class="attr-bar-bg"><div id="bar-int" class="attr-bar-fill" style="background:#38bdf8;"></div></div>
+          <div style="font-size:0.72rem; color:var(--muted);" id="buff-int">Estudio y runas</div>
         </div>
         <div class="stat-box">
           <strong style="color:#22c55e;">Vitalidad (VIT)</strong>
-          <div style="font-size:1.2rem; font-weight:800;" id="stat-vit">Nvl 1 (0 XP)</div>
-          <div style="font-size:0.74rem; color:var(--muted);">Sueño +6h/+7.5h y entrenamiento</div>
+          <div style="font-size:1.12rem; font-weight:800;" id="stat-vit">Nvl 1 (0 XP)</div>
+          <div class="attr-bar-bg"><div id="bar-vit" class="attr-bar-fill" style="background:#22c55e;"></div></div>
+          <div style="font-size:0.72rem; color:var(--muted);" id="buff-vit">Sueño, entreno y pausas</div>
         </div>
         <div class="stat-box">
           <strong style="color:#f59e0b;">Disciplina (DIS)</strong>
-          <div style="font-size:1.2rem; font-weight:800;" id="stat-dis">Nvl 1 (0 XP)</div>
-          <div style="font-size:0.74rem; color:var(--muted);">Celular &lt;5h/&lt;3h y enfoque</div>
+          <div style="font-size:1.12rem; font-weight:800;" id="stat-dis">Nvl 1 (0 XP)</div>
+          <div class="attr-bar-bg"><div id="bar-dis" class="attr-bar-fill" style="background:#f59e0b;"></div></div>
+          <div style="font-size:0.72rem; color:var(--muted);" id="buff-dis">Celular y enfoque sin pausas</div>
         </div>
         <div class="stat-box">
           <strong style="color:#c084fc;">Sabiduría (SAB)</strong>
-          <div style="font-size:1.2rem; font-weight:800;" id="stat-sab">Nvl 1 (0 XP)</div>
-          <div style="font-size:0.74rem; color:var(--muted);">Misiones, Códices y Jefes</div>
+          <div style="font-size:1.12rem; font-weight:800;" id="stat-sab">Nvl 1 (0 XP)</div>
+          <div class="attr-bar-bg"><div id="bar-sab" class="attr-bar-fill" style="background:#c084fc;"></div></div>
+          <div style="font-size:0.72rem; color:var(--muted);" id="buff-sab">Misiones, Códices y Jefes</div>
         </div>
       </div>
     </div>
@@ -630,7 +648,7 @@
 
     <div class="card">
       <h3>Avatares Desbloqueables (10)</h3>
-      <p style="font-size:0.8rem;">Cumplí los requisitos de nivel, atributos, medallas y jefes para desbloquear nuevos avatares:</p>
+      <p style="font-size:0.8rem;">Desbloqueá avatares subiendo de nivel general, atributos, ganando medallas y derrotando jefes:</p>
       <div class="unlock-grid" id="avatar-selector"></div>
     </div>
 
@@ -697,7 +715,7 @@
       <button class="danger" style="width:100%;" onclick="resetProgress()">Reiniciar avance (conservar biblioteca)</button>
     </div>
 
-    <div class="version-footer">StudyRPG · Versión 5.0 (Códices, Progresión 20 y Cronómetro)</div>
+    <div class="version-footer">StudyRPG · Versión 5.1 (Códices Plegables, Radar y Reto Diario)</div>
   </section>
 </main>
 

@@ -436,14 +436,28 @@ function calcLevel(totalXp) {
   return { lvl: MAX_LEVEL, rem: maxReq, req: maxReq, isMax: true };
 }
 
-function calcAttrLevel(attrXp) {
+function calcAttrProgress(attrXp) {
   let lvl = 1, req = 250, rem = attrXp;
   while (rem >= req && lvl < 20) {
     rem -= req;
     lvl++;
     req += 75;
   }
-  return lvl;
+  return { lvl, rem, req, pct: lvl >= 20 ? 100 : Math.min(100, (rem / req) * 100) };
+}
+
+function calcAttrLevel(attrXp) {
+  return calcAttrProgress(attrXp).lvl;
+}
+
+function getCardXpCap() {
+  const intLvl = calcAttrLevel(state.xp.INT || 0);
+  return 150 + (intLvl - 1) * 15;
+}
+
+function getBossBaseLives() {
+  const vitLvl = calcAttrLevel(state.xp.VIT || 0);
+  return 3 + (vitLvl >= 3 ? 1 : 0) + (vitLvl >= 6 ? 1 : 0);
 }
 
 function getRankTitle(lvl) {
@@ -482,8 +496,10 @@ function getActiveDebuffs() {
   if ((state.debuffs.noTrainDays || 0) >= 2) list.push(`🏋️ Sin entrenar (${state.debuffs.noTrainDays}d)`);
   if ((state.debuffs.lowStudyDays || 0) >= 2) list.push(`📚 Estudio <60m (${state.debuffs.lowStudyDays}d)`);
 
-  // -10% por cada debuff activo (tope -30%)
-  const penalty = Math.min(0.30, list.length * 0.10);
+  // -10% por cada debuff activo (tope -30%), reducido por Disciplina (-2% por nivel > 1)
+  const disLvl = calcAttrLevel(state.xp.DIS || 0);
+  const rawPenalty = Math.min(0.30, list.length * 0.10);
+  const penalty = list.length > 0 ? Math.max(0, rawPenalty - (disLvl - 1) * 0.02) : 0;
   return { penalty, list };
 }
 
@@ -731,27 +747,27 @@ function getUnlockContext() {
 
 const AVATARS = [
   { icon: '🧙‍♂️', name: 'Mago Aprendiz', desc: 'Inicial', check: () => true },
-  { icon: '🦉', name: 'Búho Vigilante', desc: 'Nvl 2 + 1 Códice', check: c => c.lvl >= 2 && c.codicesCount >= 1 },
-  { icon: '🛡️', name: 'Escudero Estoico', desc: 'DIS 3 + Racha 3d', check: c => c.disLvl >= 3 && c.streak >= 3 },
+  { icon: '🦉', name: 'Búho Vigilante', desc: 'Nivel 4', check: c => c.lvl >= 4 },
+  { icon: '🛡️', name: 'Escudero Estoico', desc: 'DIS 3 + 2 Medallas 🏅', check: c => c.disLvl >= 3 && c.medals >= 2 },
   { icon: '🐺', name: 'Lobo del Alba', desc: 'VIT 3 + 3 entrenos', check: c => c.vitLvl >= 3 && c.totalTrainings >= 3 },
-  { icon: '📜', name: 'Escriba Arcano', desc: 'SAB 4 + 1 Medalla 🏅', check: c => c.sabLvl >= 4 && c.medals >= 1 },
-  { icon: '⚔️', name: 'Cazador de Olvido', desc: 'Derrotar 1 Jefe', check: c => c.bossWins >= 1 },
-  { icon: '🔮', name: 'Oráculo del Tiempo', desc: 'INT 6 + 600 min', check: c => c.intLvl >= 6 && c.totalMins >= 600 },
-  { icon: '🦁', name: 'Guardián Solar', desc: 'Nvl 10 + Racha 7d', check: c => c.lvl >= 10 && c.streak >= 7 },
-  { icon: '🐉', name: 'Señor de Códices', desc: 'Nvl 14 + 3 Medallas 🏅', check: c => c.lvl >= 14 && c.medals >= 3 },
-  { icon: '🔥', name: 'Fénix Inmortal', desc: 'Nvl 18 + Atributos Nvl 8', check: c => c.lvl >= 18 && c.intLvl >= 8 && c.vitLvl >= 8 && c.disLvl >= 8 && c.sabLvl >= 8 }
+  { icon: '📜', name: 'Escriba Arcano', desc: 'SAB 3 + 3 Medallas 🏅', check: c => c.sabLvl >= 3 && c.medals >= 3 },
+  { icon: '⚔️', name: 'Cazador de Olvido', desc: 'Derrotar 2 Jefes', check: c => c.bossWins >= 2 },
+  { icon: '🔮', name: 'Oráculo de Runas', desc: 'Nivel 8 + INT 6', check: c => c.lvl >= 8 && c.intLvl >= 6 },
+  { icon: '🦁', name: 'Guardián Solar', desc: 'Nivel 12 + 5 Medallas 🏅', check: c => c.lvl >= 12 && c.medals >= 5 },
+  { icon: '🐉', name: 'Señor de Códices', desc: 'Atrib. Nvl 5 + 15 Jefes', check: c => c.intLvl >= 5 && c.vitLvl >= 5 && c.disLvl >= 5 && c.sabLvl >= 5 && c.bossWins >= 15 },
+  { icon: '🔥', name: 'Fénix Inmortal', desc: 'Nivel 16 + 8 Medallas 🏅', check: c => c.lvl >= 16 && c.medals >= 8 }
 ];
 
 const THEMES = [
   { id: 'default', name: 'Abismo Cobalto', swatch: '#256396', desc: 'Inicial', check: () => true },
-  { id: 'forest', name: 'Verde Bosque', swatch: '#1f7a56', desc: 'VIT 2 + Racha 2d', check: c => c.vitLvl >= 2 && c.streak >= 2 },
-  { id: 'slate', name: 'Pizarra Nocturna', swatch: '#3f588a', desc: 'DIS 3', check: c => c.disLvl >= 3 },
-  { id: 'arcane', name: 'Amatista Velada', swatch: '#6b3fa0', desc: 'SAB 3 + 1 Códice', check: c => c.sabLvl >= 3 && c.codicesCount >= 1 },
-  { id: 'crimson', name: 'Rubí Sombrío', swatch: '#99334d', desc: 'Derrotar 1 Jefe', check: c => c.bossWins >= 1 },
-  { id: 'teal', name: 'Fiordo Profundo', swatch: '#1d7582', desc: 'INT 5 + 300 min', check: c => c.intLvl >= 5 && c.totalMins >= 300 },
-  { id: 'obsidian', name: 'Obsidiana Terracota', swatch: '#944835', desc: '2 Medallas 🏅', check: c => c.medals >= 2 },
-  { id: 'bronze', name: 'Forja de Bronce', swatch: '#8c5c26', desc: 'Nvl 10 + 2 Jefes', check: c => c.lvl >= 10 && c.bossWins >= 2 },
-  { id: 'coppergold', name: 'Cobre y Dorado', swatch: '#e6b450', desc: 'Nvl 15 + 3 Medallas 🏅', check: c => c.lvl >= 15 && c.medals >= 3 }
+  { id: 'forest', name: 'Verde Bosque', swatch: '#1f7a56', desc: 'VIT 2 + 1 Medalla 🏅', check: c => c.vitLvl >= 2 && c.medals >= 1 },
+  { id: 'slate', name: 'Pizarra Nocturna', swatch: '#3f588a', desc: 'DIS 3 + 1 Jefe', check: c => c.disLvl >= 3 && c.bossWins >= 1 },
+  { id: 'arcane', name: 'Amatista Velada', swatch: '#6b3fa0', desc: 'Nivel 4', check: c => c.lvl >= 4 },
+  { id: 'crimson', name: 'Rubí Sombrío', swatch: '#99334d', desc: 'Derrotar 3 Jefes', check: c => c.bossWins >= 3 },
+  { id: 'teal', name: 'Fiordo Profundo', swatch: '#1d7582', desc: 'INT 5 + 3 Medallas 🏅', check: c => c.intLvl >= 5 && c.medals >= 3 },
+  { id: 'obsidian', name: 'Obsidiana Terracota', swatch: '#944835', desc: 'Nivel 8 + 4 Jefes', check: c => c.lvl >= 8 && c.bossWins >= 4 },
+  { id: 'bronze', name: 'Forja de Bronce', swatch: '#8c5c26', desc: 'Nivel 12 + 6 Jefes', check: c => c.lvl >= 12 && c.bossWins >= 6 },
+  { id: 'coppergold', name: 'Cobre y Dorado', swatch: '#e6b450', desc: 'Nivel 16 + 10 Medallas 🏅', check: c => c.lvl >= 16 && c.medals >= 10 }
 ];
 
 function applyTheme(themeId) {
@@ -924,7 +940,23 @@ function renderAll() {
   document.getElementById('hoy-xp-bar').style.width = `${Math.min(100, (rem / req) * 100)}%`;
   document.getElementById('hoy-xp-text').textContent = isMax ? 'Nivel Máximo Alcanzado' : `${rem} / ${req} XP`;
   document.getElementById('hoy-shield').textContent = state.streak.shieldUsed ? '🛡️ Escudo: Usado' : '🛡️ Escudo: Disponible';
-  document.getElementById('hoy-card-cap').textContent = `Runas: ${state.daily.cardXp}/150 XP`;
+  document.getElementById('hoy-card-cap').textContent = `Runas: ${state.daily.cardXp}/${getCardXpCap()} XP`;
+
+  const hcBadge = document.getElementById('hard-challenge-badge');
+  const hcBtn = document.getElementById('btn-hard-challenge');
+  if (hcBadge && hcBtn) {
+    if (state.daily.hardChallengeDone) {
+      hcBadge.textContent = 'Completado ✅';
+      hcBadge.style.color = 'var(--success)';
+      hcBtn.disabled = true;
+      hcBtn.textContent = 'Reto completado por hoy';
+    } else {
+      hcBadge.textContent = 'Disponible';
+      hcBadge.style.color = 'var(--warning)';
+      hcBtn.disabled = false;
+      hcBtn.textContent = 'Iniciar Reto de 5 Difíciles';
+    }
+  }
   document.getElementById('hoy-mins').textContent = `${state.daily.mins} min`;
   document.getElementById('hoy-cards').textContent = state.daily.cards;
 
@@ -1029,10 +1061,25 @@ function renderAll() {
   if (lvl >= 18) roomIcons.push('🔥');
   document.getElementById('room-items').textContent = roomIcons.join(' ');
 
+  const attrLvls = {};
+  const attrHints = {
+    INT: (l) => `Tope runas: ${getCardXpCap()} XP · +${(l - 1) * 2}% XP runa`,
+    VIT: () => `Vidas vs Jefe: ${getBossBaseLives()} ❤️`,
+    DIS: (l) => `Reduce debuffs: -${(l - 1) * 2}%`,
+    SAB: () => `Crítico x2 cada 3 aciertos vs Jefe`
+  };
   ['INT', 'VIT', 'DIS', 'SAB'].forEach(a => {
     const val = state.xp[a] || 0;
-    document.getElementById('stat-' + a.toLowerCase()).textContent = `Nvl ${calcAttrLevel(val)} (${val} XP)`;
+    const p = calcAttrProgress(val);
+    attrLvls[a] = p.lvl;
+    const key = a.toLowerCase();
+    document.getElementById('stat-' + key).textContent = `Nvl ${p.lvl} (${val} XP)`;
+    const barEl = document.getElementById('bar-' + key);
+    if (barEl) barEl.style.width = `${p.pct}%`;
+    const buffEl = document.getElementById('buff-' + key);
+    if (buffEl) buffEl.textContent = `${attrHints[a](p.lvl)} · ${p.rem}/${p.req}`;
   });
+  renderAttrRadar(attrLvls);
 
   document.getElementById('wk-mins').textContent = `${state.weekly.mins || 0} min`;
   document.getElementById('hero-medals').textContent = `🏅 ${unlockCtx.medals}`;
@@ -1090,7 +1137,49 @@ function renderAll() {
   }
 }
 
+function renderAttrRadar(lvls) {
+  const svg = document.getElementById('attr-radar');
+  if (!svg) return;
+  const cx = 120, cy = 120, maxR = 76;
+  const maxVal = Math.max(5, lvls.INT || 1, lvls.VIT || 1, lvls.DIS || 1, lvls.SAB || 1);
+  const scale = (v) => (Math.max(1, v) / maxVal) * maxR;
+
+  const pts = [
+    [cx, cy - scale(lvls.INT || 1)], // Arriba: INT
+    [cx + scale(lvls.DIS || 1), cy], // Derecha: DIS
+    [cx, cy + scale(lvls.VIT || 1)], // Abajo: VIT
+    [cx - scale(lvls.SAB || 1), cy]  // Izquierda: SAB
+  ];
+  const poly = pts.map(p => p.map(n => n.toFixed(1)).join(',')).join(' ');
+  const ring = (f) => `${cx},${(cy - maxR * f).toFixed(1)} ${(cx + maxR * f).toFixed(1)},${cy} ${cx},${(cy + maxR * f).toFixed(1)} ${(cx - maxR * f).toFixed(1)},${cy}`;
+
+  svg.innerHTML = `
+    <polygon points="${ring(1)}" fill="none" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>
+    <polygon points="${ring(0.66)}" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="1"/>
+    <polygon points="${ring(0.33)}" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="1"/>
+    <line x1="${cx}" y1="${cy - maxR}" x2="${cx}" y2="${cy + maxR}" stroke="rgba(148,163,184,0.2)" stroke-width="1"/>
+    <line x1="${cx - maxR}" y1="${cy}" x2="${cx + maxR}" y2="${cy}" stroke="rgba(148,163,184,0.2)" stroke-width="1"/>
+    <polygon points="${poly}" fill="rgba(94,168,230,0.28)" stroke="var(--primary)" stroke-width="2"/>
+    <circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="4" fill="#38bdf8"/>
+    <circle cx="${pts[1][0]}" cy="${pts[1][1]}" r="4" fill="#f59e0b"/>
+    <circle cx="${pts[2][0]}" cy="${pts[2][1]}" r="4" fill="#22c55e"/>
+    <circle cx="${pts[3][0]}" cy="${pts[3][1]}" r="4" fill="#c084fc"/>
+    <text x="${cx}" y="22" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="700">INT (${lvls.INT})</text>
+    <text x="232" y="${cy + 4}" text-anchor="end" fill="#f59e0b" font-size="11" font-weight="700">DIS (${lvls.DIS})</text>
+    <text x="${cx}" y="224" text-anchor="middle" fill="#22c55e" font-size="11" font-weight="700">VIT (${lvls.VIT})</text>
+    <text x="8" y="${cy + 4}" text-anchor="start" fill="#c084fc" font-size="11" font-weight="700">SAB (${lvls.SAB})</text>
+  `;
+}
+
 // --- 7. RENDERIZADO DE CÓDICES UNIFICADOS Y REASIGNACIÓN ---
+const openCodices = new Set();
+
+function toggleCodexFolder(code) {
+  if (openCodices.has(code)) openCodices.delete(code);
+  else openCodices.add(code);
+  renderCodexLibrary();
+}
+
 function renderCodexLibrary() {
   const container = document.getElementById('codices-container');
   if (!container) return;
@@ -1107,16 +1196,19 @@ function renderCodexLibrary() {
 
   codices.forEach(c => {
     const encodedCode = encodeURIComponent(c.code);
+    const isOpen = openCodices.has(c.code);
+    const scrollsCount = [1, 2, 3].filter(lvl => !!c.levels[lvl].scroll).length;
     html += `<div class="codex-card ${c.hasGoldMedal ? 'gold-medal' : ''}">
-      <div class="codex-header">
+      <div class="codex-header" onclick="toggleCodexFolder(decodeURIComponent('${encodedCode}'))">
         <div>
-          <strong style="font-size:1.05rem; color:var(--text);">📘 ${escapeHtml(c.code)}</strong>
-          <div style="font-size:0.78rem; color:var(--muted); margin-top:2px;">${c.totalCards} runas totales</div>
+          <strong style="font-size:1.02rem; color:var(--text);"><span class="codex-chevron">${isOpen ? '▼' : '▶'}</span>📘 ${escapeHtml(c.code)}</strong>
+          <div style="font-size:0.78rem; color:var(--muted); margin-top:2px; padding-left:16px;">${scrollsCount}/3 pergaminos · ${c.totalCards} runas</div>
         </div>
         ${c.hasGoldMedal
-          ? `<span class="medal-badge">🏅 Códice Dominado</span>`
-          : `<span style="font-size:0.74rem; color:var(--muted);">3 lecturas ≥3 → 🏅</span>`}
-      </div>`;
+          ? `<span class="medal-badge">🏅 Dominado</span>`
+          : `<span style="font-size:0.74rem; color:var(--muted);">${isOpen ? 'Ocultar' : 'Abrir'}</span>`}
+      </div>
+      <div class="codex-body" style="display:${isOpen ? 'block' : 'none'};">`;
 
     [1, 2, 3].forEach(lvl => {
       const slot = c.levels[lvl];
@@ -1168,7 +1260,7 @@ function renderCodexLibrary() {
       html += `<button class="boss-btn" style="min-height:40px; font-size:0.88rem; margin-top:4px;" onclick="startCodexMiniBoss(decodeURIComponent('${encodedCode}'))">⚔️ Mini-Jefe del Códice (${Math.min(12, c.totalCards)} runas)</button>`;
     }
 
-    html += `</div>`;
+    html += `</div></div>`;
   });
 
   if (unassignedScrolls.length > 0 || unassignedDecks.length > 0) {
@@ -1671,12 +1763,17 @@ async function rateStandaloneScroll(rating) {
   const pct = Math.round(((standaloneReader.pageIdx + 1) / total) * 100);
 
   const prevMedals = getGoldMedalsCount();
+  const prevRating = scr.rating || 0;
 
   scr.lastPage = standaloneReader.pageIdx;
   scr.progressPct = pct;
   scr.rating = rating;
   scr.lastRead = dateKey(0);
   scr.readCount = (scr.readCount || 0) + 1;
+
+  if (rating === 4 && prevRating < 4) {
+    awardXP(15, 'SAB', 'Pergamino dominado (4/4)');
+  }
 
   if (pct >= 100) {
     state.daily.scrollCompleted = true;
@@ -2127,7 +2224,26 @@ let timer = {
   endTime: 0,
   remainingMs: 0,
   elapsedBeforePauseMs: 0,
+  segmentStartTime: 0,let timer = {
+  type: 'pomodoro',
+  running: false,
+  paused: false,
+  completing: false,
+  activeBreakClaimed: false,
+  phase: 'focus',
+  focusMins: 25,
+  breakMins: 5,
+  endTime: 0,
+  remainingMs: 0,
+  elapsedBeforePauseMs: 0,
   segmentStartTime: 0,
+  wasPaused: false,
+  mode: 'external',
+  intervalId: null,
+  wakeLock: null
+};
+
+let bossFight = { active: false, isMiniBoss: false, isHardChallenge: false, codexCode: '', maxHp: 15, hp: 15, lives: 3, combo: 0 };
   wasPaused: false,
   mode: 'external',
   intervalId: null,
@@ -2197,8 +2313,12 @@ function startSession() {
   timer.phase = 'focus';
   timer.wasPaused = false;
   timer.paused = false;
+  timer.completing = false;
+  timer.activeBreakClaimed = false;
   timer.running = true;
 
+  const abBtn = document.getElementById('btn-active-break-ext');
+  if (abBtn) { abBtn.style.display = 'none'; abBtn.disabled = false; }
   document.getElementById('btn-pause').textContent = 'Pausar';
   document.getElementById('btn-pause-act').textContent = 'Pausar';
 
@@ -2365,7 +2485,8 @@ function startBossFight() {
   const sorted = [...allCards].sort((a, b) => (b.lapses || 0) - (a.lapses || 0));
   const selected = sorted.slice(0, Math.min(15, sorted.length));
 
-  bossFight = { active: true, isMiniBoss: false, codexCode: '', maxHp: selected.length, hp: selected.length, lives: 3 };
+  const baseLives = getBossBaseLives();
+  bossFight = { active: true, isMiniBoss: false, isHardChallenge: false, codexCode: '', maxHp: selected.length, hp: selected.length, lives: baseLives, combo: 0 };
   sessionDeck = { name: 'Jefe Semanal Global' };
   cardQueue = selected;
 
@@ -2403,7 +2524,8 @@ function startCodexMiniBoss(codexCode) {
   const selected = sorted.slice(0, Math.min(12, sorted.length));
 
   switchTab('estudiar');
-  bossFight = { active: true, isMiniBoss: true, codexCode, maxHp: selected.length, hp: selected.length, lives: 3 };
+  const baseLives = getBossBaseLives();
+  bossFight = { active: true, isMiniBoss: true, isHardChallenge: false, codexCode, maxHp: selected.length, hp: selected.length, lives: baseLives, combo: 0 };
   sessionDeck = { name: `Mini-Jefe: ${codexCode}` };
   cardQueue = selected;
 
@@ -2422,6 +2544,49 @@ function startCodexMiniBoss(codexCode) {
   nextCard();
 }
 
+function startHardChallenge() {
+  if (state.daily.hardChallengeDone) return;
+  const allCards = state.decks.flatMap(d => d.cards.map(c => ({ ...c, _deckName: d.name })));
+  if (allCards.length === 0) {
+    alert('Necesitás al menos 1 runa cargada para iniciar el Reto Diario.');
+    return;
+  }
+
+  const selected = [...allCards]
+    .sort((a, b) => (b.lapses || 0) - (a.lapses || 0))
+    .slice(0, Math.min(5, allCards.length));
+
+  switchTab('estudiar');
+  const baseLives = getBossBaseLives();
+  bossFight = { active: true, isMiniBoss: false, isHardChallenge: true, codexCode: '', maxHp: selected.length, hp: selected.length, lives: baseLives, combo: 0 };
+  sessionDeck = { name: 'Reto Diario: 5 Difíciles' };
+  cardQueue = selected;
+
+  document.getElementById('boss-hud-title').textContent = '🎯 Reto Diario: 5 Difíciles';
+  document.getElementById('study-setup').style.display = 'none';
+  document.getElementById('study-running').style.display = 'block';
+  document.getElementById('view-external').style.display = 'none';
+  document.getElementById('view-active').style.display = 'block';
+  document.getElementById('normal-active-bar').style.display = 'none';
+  document.getElementById('scroll-arena').style.display = 'none';
+  document.getElementById('scroll-rating-panel').style.display = 'none';
+  document.getElementById('card-arena').style.display = 'block';
+  document.getElementById('boss-hud').style.display = 'block';
+
+  updateBossHUD();
+  nextCard();
+}
+
+async function claimActiveBreak() {
+  if (timer.activeBreakClaimed) return;
+  timer.activeBreakClaimed = true;
+  const abBtn = document.getElementById('btn-active-break-ext');
+  if (abBtn) { abBtn.disabled = true; abBtn.textContent = '✅ Pausa activa registrada (+20 VIT)'; }
+  awardXP(20, 'VIT', 'Pausa activa en descanso');
+  await saveState();
+  renderAll();
+}
+
 function updateBossHUD() {
   document.getElementById('boss-hp-text').textContent = `HP: ${bossFight.hp} / ${bossFight.maxHp}`;
   document.getElementById('boss-hp-bar').style.width = `${(bossFight.hp / bossFight.maxHp) * 100}%`;
@@ -2429,7 +2594,7 @@ function updateBossHUD() {
 }
 
 function tickTimer() {
-  if (!timer.running || timer.paused) return;
+  if (!timer.running || timer.paused || timer.completing) return;
 
   if (timer.type === 'stopwatch') {
     const totalMs = timer.elapsedBeforePauseMs + (Date.now() - timer.segmentStartTime);
@@ -2440,7 +2605,13 @@ function tickTimer() {
   }
 
   const diff = timer.endTime - Date.now();
-  if (diff <= 0) { handlePhaseComplete(); return; }
+  if (diff <= 0) {
+    document.getElementById('ext-clock').textContent = '00:00';
+    document.getElementById('act-clock').textContent = '00:00';
+    timer.completing = true;
+    handlePhaseComplete();
+    return;
+  }
   const formatted = formatDuration(Math.ceil(diff / 1000));
   document.getElementById('ext-clock').textContent = formatted;
   document.getElementById('act-clock').textContent = formatted;
@@ -2489,28 +2660,33 @@ async function handlePhaseComplete() {
 
     const label = timer.mode === 'scroll' ? `Lectura ${mins} min` : `Pomodoro ${mins} min`;
     awardXP(mins * 2, 'INT', label, { mins });
-    if (!timer.wasPaused && mins >= 20) awardXP(20, 'DIS', 'Sesión sin pausas');
+    if (!timer.wasPaused && mins >= 20) {
+      const disBonus = Math.max(20, mins);
+      awardXP(disBonus, 'DIS', `Sesión sin pausas (${mins}m)`);
+    }
 
     evaluateMinimumDay();
     checkMissions();
     await saveState();
     renderAll();
 
-    if (timer.mode === 'scroll') {
+    if (timer.breakMins > 0) {
+      timer.phase = 'break';
+      timer.endTime = Date.now() + timer.breakMins * 60 * 1000;
+      timer.completing = false;
+      document.getElementById('ext-phase').textContent = 'DESCANSO';
+      document.getElementById('act-phase').textContent = 'DESCANSO';
+      const abBtn = document.getElementById('btn-active-break-ext');
+      if (abBtn) abBtn.style.display = 'inline-flex';
+      if (timer.mode === 'scroll') openScrollRatingPanel();
+      showToast(`¡Enfoque completado! Descanso de ${timer.breakMins} min.`);
+    } else if (timer.mode === 'scroll') {
       timer.running = false;
+      timer.completing = false;
       clearInterval(timer.intervalId);
       releaseWakeLock();
       openScrollRatingPanel();
       showToast('¡Tiempo cumplido! Calificá tu lectura.');
-      return;
-    }
-
-    if (timer.breakMins > 0) {
-      timer.phase = 'break';
-      timer.endTime = Date.now() + timer.breakMins * 60 * 1000;
-      document.getElementById('ext-phase').textContent = 'DESCANSO';
-      document.getElementById('act-phase').textContent = 'DESCANSO';
-      showToast(`¡Enfoque completado! Descanso de ${timer.breakMins} min.`);
     } else {
       finishSession('¡Sesión completada!');
     }
@@ -2577,13 +2753,26 @@ function setupCardQueue(deckId) {
 }
 
 async function handleBossStep(isHit) {
-  if (isHit) bossFight.hp -= 1;
-  else bossFight.lives -= 1;
+  if (isHit) {
+    bossFight.combo = (bossFight.combo || 0) + 1;
+    const dmg = bossFight.combo >= 3 ? 2 : 1;
+    bossFight.hp = Math.max(0, bossFight.hp - dmg);
+    if (dmg === 2) showToast('💥 ¡Golpe crítico de Sabiduría (x2)!');
+  } else {
+    bossFight.combo = 0;
+    bossFight.lives -= 1;
+  }
   updateBossHUD();
 
   if (bossFight.hp <= 0) {
     beepAndVibrate();
-    if (bossFight.isMiniBoss) {
+    if (bossFight.isHardChallenge) {
+      state.daily.hardChallengeDone = true;
+      awardXP(35, 'SAB', 'Reto Diario: 5 Difíciles');
+      awardXP(35, 'DIS', 'Reto Diario: 5 Difíciles');
+      await saveState();
+      finishSession('🎯 ¡Reto Diario completado!');
+    } else if (bossFight.isMiniBoss) {
       awardXP(65, 'SAB', `Mini-Jefe derrotado (${bossFight.codexCode})`);
       await saveState();
       finishSession(`⚔️ ¡Mini-Jefe de ${bossFight.codexCode} derrotado!`);
@@ -2715,8 +2904,9 @@ async function answerMC(letter, btnEl) {
 
 async function registerCardXP(isCorrect) {
   state.daily.cards += 1;
-  const rawXp = isCorrect ? 3 : 1;
-  const allowed = Math.max(0, 150 - state.daily.cardXp);
+  const intLvl = calcAttrLevel(state.xp.INT || 0);
+  const rawXp = isCorrect ? Math.round(3 * (1 + (intLvl - 1) * 0.02)) : 1;
+  const allowed = Math.max(0, getCardXpCap() - state.daily.cardXp);
   const granted = Math.min(rawXp, allowed);
   if (granted > 0) {
     state.daily.cardXp += granted;
